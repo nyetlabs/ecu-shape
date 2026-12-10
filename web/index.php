@@ -6,7 +6,6 @@ $kwpPath = $catalog . '/kwp-shape-catalog.tsv';
 $flashPath = $catalog . '/flash-shape-catalog.tsv';
 
 $labels = [
-    'family' => 'Family',
     'connect' => 'Connect',
     'slow_01' => 'Slow 0x01',
     'slow_11' => 'Slow 0x11',
@@ -28,6 +27,41 @@ $labels = [
     'bench_hang' => 'Bench hang',
     'provenance' => 'Provenance',
 ];
+
+$folds = [
+    'Slow' => [
+        'slow_01',
+        'slow_11',
+        'engine_running_slow_01',
+        'user_must_select_engine_stopped',
+        'user_must_select_engine_running',
+    ],
+    'Fallback' => ['slow_fallback', 'fast_fallback'],
+    'Kernel' => ['kernel_upload', 'kernel_c5', 'kernel_lists_86'],
+    'Session' => ['session_35', 'session_c5', 'session_85_immo', 'session_86_immo'],
+];
+$brief = [
+    'slow_01' => '0x01',
+    'slow_11' => '0x11',
+    'engine_running_slow_01' => 'running',
+    'user_must_select_engine_stopped' => 'stopped',
+    'user_must_select_engine_running' => 'select',
+    'slow_fallback' => 'slow',
+    'fast_fallback' => 'fast',
+    'kernel_upload' => 'upload',
+    'kernel_c5' => '0xC5',
+    'kernel_lists_86' => '0x86',
+    'session_35' => '0x35',
+    'session_c5' => '0xC5',
+    'session_85_immo' => '0x85',
+    'session_86_immo' => '0x86',
+];
+$foldOf = [];
+foreach ($folds as $name => $cols) {
+    foreach ($cols as $col) {
+        $foldOf[$col] = $name;
+    }
+}
 
 function h(string $value): string
 {
@@ -90,10 +124,39 @@ function common_version(string $version): bool
     return (bool) preg_match('/^0\d{3}$/', $version);
 }
 
+function known_values(array $rows, string $col): array
+{
+    $out = [];
+    foreach ($rows as $row) {
+        $value = $row[$col] ?? '';
+        if ($value === '' || $value === 'unknown') {
+            continue;
+        }
+        $out[$value] = true;
+    }
+    $values = array_keys($out);
+    sort($values);
+    return $values;
+}
+
+function cpu_values(array $rows): array
+{
+    $out = [];
+    foreach ($rows as $row) {
+        $cpu = $row['cpu'] ?? '';
+        if ($cpu === 'ST10' || $cpu === 'C167' || $cpu === 'AN87C196Kx') {
+            $out[$cpu] = true;
+        }
+    }
+    $values = array_keys($out);
+    sort($values);
+    return $values;
+}
+
 function cpu_of(array $row): string
 {
     $cpu = $row['cpu'] ?? '';
-    if ($cpu === 'ST10' || $cpu === 'C167') {
+    if ($cpu === 'ST10' || $cpu === 'C167' || $cpu === 'AN87C196Kx') {
         return $cpu;
     }
     $family = $row['family'] ?? '';
@@ -106,6 +169,14 @@ function class_key(array $row): ?string
         return null;
     }
     $cpu = cpu_of($row);
+    if ($cpu === 'AN87C196Kx') {
+        $token = $row['ident'] ?? 'unknown';
+        $size = $row['flash_size'] ?? 'unknown';
+        if ($token === '' || $token === 'unknown' || $size === '' || $size === 'unknown') {
+            return null;
+        }
+        return implode("\t", [$cpu, $size, $token]);
+    }
     if ($cpu === 'unknown') {
         return null;
     }
@@ -122,6 +193,9 @@ function class_key(array $row): ?string
 
 function class_line(array $row): string
 {
+    if (cpu_of($row) === 'AN87C196Kx') {
+        return $row['flash_size'] . ', AN87C196Kx, ident ' . ($row['ident'] ?? '');
+    }
     $select = ($row['cscfg'] ?? '') === 'early' ? 'early chip select' : 'latched chip select';
     $id = ($row['idchip'] ?? '') === 'yes' ? 'reads IDCHIP' : 'no IDCHIP read';
     return $row['flash_size'] . ', ' . cpu_of($row) . ', SYSCON ' . $row['syscon'] . ', ' . $select . ', ' . $id;
@@ -197,6 +271,20 @@ function engine_label(array $fields): string
     return trim($fields['engine'] . ' ' . $fields['code']);
 }
 
+function engine_labels(array $images, array $vehicles): array
+{
+    $out = [];
+    foreach ($images as $image) {
+        $text = engine_label(vehicle_fields($vehicles, $image));
+        if ($text !== '') {
+            $out[$text] = true;
+        }
+    }
+    $values = array_keys($out);
+    sort($values);
+    return $values;
+}
+
 function engine_note(string $text): string
 {
     if ($text === '') {
@@ -208,28 +296,6 @@ function engine_note(string $text): string
 function marked(string $html, bool $on): string
 {
     return $on ? '<strong>' . $html . '</strong>' : $html;
-}
-
-function agreed_vehicle(array $images, array $vehicles): ?array
-{
-    $found = null;
-    foreach ($images as $image) {
-        if (!isset($vehicles[$image])) {
-            continue;
-        }
-        $row = $vehicles[$image];
-        if ($found === null) {
-            $found = $row;
-            continue;
-        }
-        if (vehicle_id($found) !== vehicle_id($row)) {
-            return null;
-        }
-    }
-    if ($found === null || vehicle_id($found) === "\t") {
-        return null;
-    }
-    return $found;
 }
 
 function index_list(array $images, array $query, array $known = [], array $vehicles = []): string
@@ -408,6 +474,9 @@ $found = $kwpHits !== [] || $flashHits !== [];
 html { color-scheme: dark; }
 body { font: 16px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 72rem; padding: 0 1rem; background: #1c1c1e; color: #f2f2f7; }
 h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+.board { font-size: 1.35rem; font-weight: 650; margin: 0 0 1.2rem; }
+.engines { font-size: 1.15rem; margin: 0 0 1.2rem; }
+.board + .engines { margin-top: -1rem; }
 h2 { font-size: 1.05rem; margin: 1.6rem 0 0.4rem; }
 table { border-collapse: collapse; width: 100%; margin: 0.4rem 0 1rem; }
 th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.55rem; border-top: 1px solid #3a3a3c; }
@@ -418,9 +487,12 @@ tr.query td, tr.query th { background: #2a3340; }
 form { display: flex; gap: 0.5rem; margin-bottom: 1.4rem; }
 input { font: inherit; padding: 0.35rem 0.5rem; flex: 1; }
 button { font: inherit; padding: 0.35rem 0.7rem; }
-dl { display: grid; grid-template-columns: 14rem 1fr; gap: 0.2rem 0.8rem; margin: 0.4rem 0; }
-dt { color: #aeaeb2; }
-dd { margin: 0; }
+.facts { --label: 12rem; --gap: 1.25rem; display: grid; grid-template-columns: var(--label) minmax(0, 1fr); column-gap: var(--gap); row-gap: 0.7rem; align-items: baseline; margin: 0.6rem 0 1.2rem; }
+.facts > dt, .facts > .name { color: #8e8e93; }
+.facts > dd { margin: 0; }
+.pairs { display: flex; flex-wrap: wrap; gap: 0.2rem 1.15rem; }
+.pair { white-space: nowrap; }
+.pair .k { color: #8e8e93; margin-right: 0.35rem; }
 a { color: #6cb4ff; }
 code { font-size: 0.92em; }
 .note, .miss, .engine { color: #aeaeb2; }
@@ -442,6 +514,24 @@ code { font-size: 0.92em; }
 <?php elseif (!$found): ?>
 <p class="miss">No catalog row for <?= h($pn) ?>.</p>
 <?php else: ?>
+<?php
+$board = array_filter([
+    implode(', ', known_values(array_merge($flashHits, $kwpHits), 'family')),
+    implode(', ', cpu_values($flashHits)),
+    implode(', ', known_values($flashHits, 'flash_size')),
+]);
+$hitImages = array_keys($flashHits);
+foreach ($kwpHits as $row) {
+    $hitImages[] = $row['image'];
+}
+$engines = engine_labels($hitImages, $vehicles);
+?>
+<?php if ($board !== []): ?>
+<p class="board"><?= h(implode(' · ', $board)) ?></p>
+<?php endif; ?>
+<?php if ($engines !== []): ?>
+<p class="engines"><?= h(implode(', ', $engines)) ?></p>
+<?php endif; ?>
 <h2>Shape</h2>
 <?php if ($shapes === []): ?>
 <p class="miss">No KWP shape row for <?= h($pn) ?>.</p>
@@ -454,7 +544,7 @@ foreach (array_keys($labels) as $col) {
     if (!isset($sig[$col])) {
         continue;
     }
-    if (in_array($col, ['family', 'connect', 'provenance'], true) || ($sig[$col] !== '' && $sig[$col] !== 'unknown')) {
+    if (in_array($col, ['connect', 'provenance'], true) || ($sig[$col] !== '' && $sig[$col] !== 'unknown')) {
         $shown[] = $col;
     }
 }
@@ -481,18 +571,26 @@ $split = isset($kwpVersions[$only]) && count($kwpVersions[$only]) > count(group_
 ?>
 <p><?= $split ? index_list($versions, [], $kwpVersions, $vehicles) : ecu_link($only) ?></p>
 <?php endif; ?>
-<?php $agreed = agreed_vehicle($versions, $vehicles); ?>
-<dl>
-<?php if ($agreed !== null && $agreed['engine'] !== ''): ?>
-<dt>Configuration</dt><dd><?= h($agreed['engine']) ?></dd>
-<?php endif; ?>
-<?php if ($agreed !== null && $agreed['code'] !== ''): ?>
-<dt>Engine code</dt><dd><?= h($agreed['code']) ?></dd>
-<?php endif; ?>
-<?php foreach ($shown as $col): ?>
+<div class="facts">
+<?php
+$opened = [];
+foreach ($shown as $col):
+    $name = $foldOf[$col] ?? '';
+    if ($name !== '') {
+        if (isset($opened[$name])) {
+            continue;
+        }
+        $opened[$name] = true;
+        $rows = array_values(array_filter($folds[$name], fn($item) => in_array($item, $shown, true)));
+        ?>
+<span class="name"><?= h($name) ?></span><span class="pairs"><?php foreach ($rows as $item): ?><span class="pair" title="<?= h($labels[$item]) ?>"><span class="k"><?= h($brief[$item]) ?></span><?= h($sig[$item]) ?></span><?php endforeach; ?></span>
+        <?php
+        continue;
+    }
+    ?>
 <dt><?= h($labels[$col]) ?></dt><dd><?= h($sig[$col]) ?></dd>
 <?php endforeach; ?>
-</dl>
+</div>
 <?php endforeach; ?>
 
 <h2>Cross-flash</h2>
@@ -501,14 +599,21 @@ $split = isset($kwpVersions[$only]) && count($kwpVersions[$only]) > count(group_
 <?php elseif ($columnOrder === []): ?>
 <p><?= index_list(array_keys($flashHits), [], $flashVersions, $vehicles) ?> is not in a cross-flash group. It matches nothing.</p>
 <?php else: ?>
-<p class="note">Each known engine code has its own row. Software with no engine code shares one row for that part number. A -0xxx version stands for that part. Any other software suffix is shown on its own. A different board for this part is listed under the table and is not a cross-flash.</p>
+<p class="note">Each known engine code has its own row. Software with no engine code shares one row for that part number. A -0xxx version stands for that part. Any other software suffix is shown on its own. A different board for this part is listed under the table and is not a cross-flash.<?php
+$kxColumn = false;
+foreach ($columnOrder as $key) {
+    if (cpu_of($hitClass[$key]) === 'AN87C196Kx') {
+        $kxColumn = true;
+    }
+}
+?><?= $kxColumn ? ' An AN87C196Kx column is the ident token. That grouping is a conjecture.' : '' ?></p>
 <table>
 <thead>
 <tr>
 <th class="part">Part</th>
 <th>Engine code</th>
 <?php foreach ($columnOrder as $key): ?>
-<th class="colhead"><?= h(class_line($hitClass[$key])) ?><code class="windows"><?= h($hitClass[$key]['windows']) ?></code></th>
+<th class="colhead"><?= h(class_line($hitClass[$key])) ?><?php if (($hitClass[$key]['windows'] ?? 'unknown') !== 'unknown'): ?><code class="windows"><?= h($hitClass[$key]['windows']) ?></code><?php endif; ?></th>
 <?php endforeach; ?>
 </tr>
 </thead>

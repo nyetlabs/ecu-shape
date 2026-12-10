@@ -101,9 +101,9 @@
 # common software for CT.
 022906032CT-0003: {engine: "2.8", code: AYL, vehicle: "Sharan, Alhambra, Galaxy", gearbox: manual}
 022906032DF-0003: {engine: "3.2", code: BAA}
-# This version only. TunerPad names 022906032E V007 as Golf 2.8 V6 204hp
-# and does not name an engine code. E also exists as 0008.
-022906032E-V007: {engine: "2.8", vehicle: Golf}
+# This version only. TunerPad names 022906032E V007 as Golf 2.8 V6 204hp.
+# E also exists as 0008.
+022906032E-V007: {engine: "2.8", code: AUE, vehicle: Golf, gearbox: manual, market: EU}
 
 4B0906018CG-0002: {engine: 1.8T, code: AWT, vehicle: A6}
 4B0906018DA-0006: {engine: 1.8T, code: AWM}
@@ -171,6 +171,40 @@
 8N0906018BB-0002: {engine: 1.8T, code: BEA, vehicle: TT, market: NA}
 8N0906018CB-0003: {engine: 1.8T, code: BAM, vehicle: TT, gearbox: manual, market: EU}
 8N0906018CJ-0001: {engine: 1.8T, code: BEA, vehicle: TT, gearbox: manual, market: NA}
+
+# M5.9.2 and M3.8.3 images in the corpus. A code is copied only from a
+# source that names that part. 8D0907558E and 8D0907558M are above.
+# Audizine sale names 8D0907557P as AEB, from a 1999 1.8T 5-speed, and
+# says it fits 1998-1999.5 5-speed 1.8T cars. The ident is 1.8L R4/5VT,
+# Bosch 0261204258. D02 and D04 are two software levels of that part.
+8D0907557P-D02: {engine: 1.8T, code: AEB, vehicle: "A4, Passat", market: NA}
+8D0907557P-D04: {engine: 1.8T, code: AEB, vehicle: "A4, Passat", market: NA}
+# Cars245 names AEB for this part on the US A4 and Passat. The ident is
+# 1.8L R4/5VT, Bosch 0261204963. 8D0907559C is Bosch 0261206315 and is
+# not this file.
+8D0907559-D03: {engine: 1.8T, code: AEB, vehicle: "A4, Passat", market: NA}
+# ETKA names AGU. NefMoto topic 16749 is a Golf GTI AGU with this part.
+# Bosch 0261206518. The ident says M3.83.
+06A906018CG-D02: {engine: 1.8T, code: AGU, vehicle: "Golf GTI"}
+# Golf and Bora 2.0 8V, Bosch 0261206324. No source names an engine code.
+06A906018EF-V04: {engine: "2.0", vehicle: "Golf, Bora"}
+# ETKA names APK. A listing names Golf and Bora. Bosch 0261206261.
+06A906018FK-V03: {engine: "2.0", code: APK, vehicle: "Golf, Bora"}
+06A906018FK-V04: {engine: "2.0", code: APK, vehicle: "Golf, Bora"}
+# ETKA names APK and no car. Bosch 0261207388.
+06A906018HS-V00: {engine: "2.0", code: APK}
+# Ross-Tech list: Golf AEG, LEV, with cruise. The update guide replaces
+# 06A906018ES with this part for the 1999-2001 2.0 AEG campaign.
+06A906018JJ-V01: {engine: "2.0", code: AEG, vehicle: Golf, market: NA}
+# ETKA names Tier 1 AEG. The same list calls it a Golf with cruise. The
+# update guide replaces 06A906018FA with this part.
+06A906018JL-V01: {engine: "2.0", code: AEG, vehicle: Golf, market: NA}
+# Golf Cabrio 2.0, Bosch 0261206760. Parts lists name more than one code.
+037906018D-V03: {engine: "2.0", vehicle: "Golf Cabrio"}
+# 2001 Cabrio 2.0, Bosch 0261207047. No source names a code.
+037906018E-V02: {engine: "2.0", vehicle: Cabrio}
+# Update guide: 2002 Cabrio 2.0 ABA, this part, later software V06.
+037906018H-V04: {engine: "2.0", code: ABA, vehicle: Cabrio}
 
 # Configuration only. The source names 1.8T or the car, not an engine code.
 # GT-innovation tuner list, cartelematics, and the ETKA listing.

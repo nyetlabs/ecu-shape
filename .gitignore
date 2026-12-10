@@ -1,3 +1,4 @@
+.cursor/
 .*.swp
 env.mk
 plans/

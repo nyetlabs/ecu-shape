@@ -109,6 +109,44 @@ def test_st10_does_not_match_c167():
     assert not same_class(other, st10)
 
 
+def kx_image(token: str, size: int = 0x40000) -> bytes:
+    data = bytearray(b"\xff" * size)
+    text = f"/1/M5.92/05/{token}/".encode()
+    data[0xBF06:0xBF06 + len(text)] = text
+    return bytes(data)
+
+
+def test_kx_token_is_the_class():
+    one = classify(kx_image("400201"))
+    same = classify(kx_image("400201"))
+    other = classify(kx_image("4220A9"))
+    small = classify(kx_image("400201", 0x20000))
+    assert one["cpu"] == "AN87C196Kx"
+    assert one["ident"] == "400201"
+    assert one["status"] == "ok"
+    assert one["syscon"] == "unknown"
+    assert same_class(one, same)
+    assert not same_class(one, other)
+    assert not same_class(one, small)
+    assert small["flash_size"] == "128KB"
+
+
+def test_kx_ident_is_not_a_class():
+    data = bytearray(b"\xff" * 0x40000)
+    data[0xBF06:0xBF0E] = b"/1/M5.92"
+    row = classify(bytes(data))
+    assert row["cpu"] == "AN87C196Kx"
+    assert row["status"] == "unknown"
+    assert row["syscon"] == "unknown"
+    assert not same_class(row, row)
+    c167 = classify(image(dh_body() + bytes.fromhex("48402d047ee4")))
+    assert c167["cpu"] == "C167"
+    assert classify(b"\xff" * 0x40000)["cpu"] == "unknown"
+    big = bytearray(b"\xff" * 0x100000)
+    big[0xBF06:0xBF0E] = b"/1/M5.92"
+    assert classify(bytes(big))["cpu"] == "unknown"
+
+
 def test_xpercon_write_is_st10():
     row = classify(image(dh_body() + bytes.fromhex("d180e612030c")))
     assert row["cpu"] == "ST10"

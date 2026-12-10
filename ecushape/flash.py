@@ -46,6 +46,7 @@ COLUMNS = (
     "cscfg",
     "windows",
     "idchip",
+    "ident",
     "boot_block",
     "status",
 )
@@ -168,8 +169,49 @@ def _even(data: bytes, needle: bytes):
         start = i + 1
 
 
+# ME7Sum m38_detect: 128KB or 256KB, ident window holds /1/M3.8 or /1/M5.9.
+_KX_LEN = (0x20000, 0x40000)
+_KX_ID = 0xBF06
+_KX_ID_END = 0xBF7A
+_KX_NEEDLE = (b"/1/M3.8", b"/1/M5.9")
+
+
+def kx_ident(data: bytes) -> bool:
+    if len(data) not in _KX_LEN or len(data) < _KX_ID_END:
+        return False
+    window = data[_KX_ID:_KX_ID_END]
+    return any(needle in window for needle in _KX_NEEDLE)
+
+
+def kx_token(data: bytes) -> str:
+    """Hardware field after the ME7Sum version, such as 400201."""
+    window = data[_KX_ID:_KX_ID_END]
+    for mark in (b"/1/M3.", b"/1/M5."):
+        i = window.find(mark)
+        if i < 0:
+            continue
+        rest = window[i + len(mark):]
+        cut = rest.find(b"/")
+        if cut < 0:
+            continue
+        rest = rest[cut + 1:]
+        cut = rest.find(b"/")
+        if cut < 0 or not rest[:cut].isdigit():
+            continue
+        rest = rest[cut + 1:]
+        cut = rest.find(b"/")
+        token = rest[:cut]
+        if token.isalnum():
+            return token.decode()
+    return ""
+
+
 def cpu_from(data: bytes) -> str:
-    """ST10 clears P6.3. C167 clears P4.7. An XPERCON write is ST10."""
+    """ST10 clears P6.3. C167 clears P4.7. An XPERCON write is ST10.
+
+    Neither of those, plus the ME7Sum M3.8/M5.9 ident, is AN87C196Kx.
+    The x is the unread device suffix.
+    """
     st10 = c167 = False
     for i in _even(data, _PIN):
         if i + 6 > len(data):
@@ -178,9 +220,11 @@ def cpu_from(data: bytes) -> str:
         st10 |= pin == _P6_3
         c167 |= pin == _P4_7
     st10 = st10 or any(_even(data, _XPERCON))
-    if st10 == c167:
-        return "unknown"
-    return "ST10" if st10 else "C167"
+    if st10 != c167:
+        return "ST10" if st10 else "C167"
+    if not st10 and kx_ident(data):
+        return "AN87C196Kx"
+    return "unknown"
 
 
 def classify(data: bytes) -> dict[str, str]:
@@ -191,9 +235,15 @@ def classify(data: bytes) -> dict[str, str]:
         "cscfg": "unknown",
         "windows": "unknown",
         "idchip": "unknown",
+        "ident": "unknown",
         "boot_block": boot_block(data),
         "status": "unknown",
     }
+    if row["cpu"] == "AN87C196Kx":
+        token = kx_token(data)
+        if token:
+            row["ident"] = token
+            row["status"] = "ok"
     hits = syscon_pairs(data)
     if len(hits) == 1:
         at, a, _b = hits[0]
@@ -218,6 +268,14 @@ def classify(data: bytes) -> dict[str, str]:
 
 
 def same_class(a: dict[str, str], b: dict[str, str]) -> bool:
+    if a.get("cpu") == "AN87C196Kx" or b.get("cpu") == "AN87C196Kx":
+        token = a.get("ident") or "unknown"
+        return (
+            a.get("cpu") == b.get("cpu")
+            and a.get("flash_size") == b.get("flash_size")
+            and token not in ("", "unknown")
+            and token == b.get("ident")
+        )
     if not all(a[key] != "unknown" and a[key] == b[key] for key in _MATCH):
         return False
     return (a.get("cpu") or "unknown") == (b.get("cpu") or "unknown")

@@ -32,9 +32,9 @@ Two images can share a column when all of these are known and equal:
 - SYSCON immediate (the ROMEN pair, or the single write)
 - ADDRSEL/BUSCON windows
 - IDCHIP read, yes or no
-- CPU, `ST10` or `C167`
+- CPU, `ST10`, `C167`, or `AN87C196Kx`
 
-`unknown` matches nothing on the page. `cscfg` (SYSCON bit 6, early or latched chip select) is shown and is not a separate match field. The boot-block hash is a column only. It is neither required nor sufficient.
+`unknown` matches nothing on the page. `cscfg` (SYSCON bit 6, early or latched chip select) is shown and is not a separate match field. The boot-block hash is a column only. It is neither required nor sufficient. An `AN87C196Kx` image matches on flash size and the ident token instead of SYSCON, windows, and IDCHIP.
 
 These are not the brick test: engine code, Bosch hardware number, layout block (`22m`, `24b`, `24C`, `24E`, `24G`, `24H`). A layout `24H` file has already run on a layout `24b` ECU.
 
@@ -43,7 +43,8 @@ The CPU comes from the image, not from the family string.
 - `CMP` / `JMPR` / `BCLR P6.3` (`48 40 2d` then `3e e6`) is an ST10 build. P6.3 is the ST10 chip select.
 - The same sequence clearing `P4.7` (`7e e4`) is a C167 build.
 - `EXTR #1` then `MOV` to short address `0x12` (`d1 80 e6 12`) writes XPERCON and is ST10. A C167 has no XPERCON.
-- Both pins, or neither pin and no XPERCON write, leaves CPU unknown.
+- Both pins, or neither pin and no XPERCON write, leaves the C166 CPU unknown.
+- A 128KB or 256KB file whose ident window `0xBF06` through `0xBF7A` contains `/1/M3.8` or `/1/M5.9` is `AN87C196Kx`. That is the ME7Sum `m38_detect` check. The `x` is the unread device suffix. SYSCON, windows, and IDCHIP stay unknown. These images group by flash size and the ident hardware token in that window, such as `400201`. The token grouping is a conjecture. The bench pair inside `400201` is `8D0907557P` and `8D0907558M`.
 
 ME7.1.1 images in this corpus are ST10. ME7.1, ME7.5, and ME71 images are C167. ME7.2 images also clear P4.7, so they are C167, and their SYSCON (`E704/E304`) keeps them in their own group. Do not split ME7.1 from ME7.5. Both are C167.
 
@@ -66,6 +67,8 @@ php -S 127.0.0.1:8765 -t web
 
 Open `http://127.0.0.1:8765/?pn=4B0906018DH` or `?pn=4B0906018`. The server reads `catalog/` on each request. Run `make catalog` again after a classifier change.
 
+A lookup leads with the ME version, the CPU (`ST10`, `C167`, or `AN87C196Kx`), and the flash size of the images that matched. The engine configuration and code are the next line, such as `2.7T APB`. The CPU is the image signal. The family string is not a CPU.
+
 Deploy is a checkout of this repo next to `ecu-corpus`, then `make catalog`. The root `.htaccess` answers the checkout URL and `web/` with `web/index.php` and forbids the rest. `web/.htaccess` is the same lock when the document root is `web/` itself. Apache needs `AllowOverride All` (or at least `FileInfo AuthConfig`) and `mod_rewrite`. Nginx does not read `.htaccess`. Include `nginx.conf` in the server block and replace the `ecu-shape` prefix with the checkout directory name. The PHP user needs to read `catalog/` and `vehicles.yaml` on disk.
 
 The part stem is the base name with a trailing run of 1 to 3 letters removed when those letters follow a digit. `4B0906018DC` is stem `4B0906018`, index `DC`. A name that ends in a digit is its own stem. A lookup matches the image, an image that starts with the query plus `-`, or every index of that stem.
@@ -76,7 +79,7 @@ Rows are the stem plus one engine code. `1.8T AWT` is the configuration and the 
 
 `vehicles.yaml` is the vehicle list. One software version per part. A `-0xxx` row covers the other `-0xxx` versions of that base when they agree. A code is written only when a source names that one code. Two codes for one part, or a source that only names the car, stays blank.
 
-The page reads this file. `ECU_VEHICLES` replaces that path when it is set to a file.
+The page reads this file. `ECU_VEHICLES` replaces that path when it is set to a file. me7-logger `make -C publish` downloads this file from `master`.
 
 Images whose names do not contain exactly one hyphen are skipped by the page and by `kwp-shape`. `flash-shape` still lists them.
 

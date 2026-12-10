@@ -1,0 +1,10 @@
+# Used when the document root is this web/ directory.
+# The parent .htaccess covers a checkout whose parent is the document root.
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "^(?!index\.php$).+">
+        Require all denied
+    </FilesMatch>
+</IfModule>

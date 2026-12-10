@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ecu-shape"
+version = "0.1.0"
+description = "KWP connect catalog and hardware cross-flash class for an ECU corpus"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+kwp-shape = "ecushape.kwp:main"
+flash-shape = "ecushape.flash:main"
+
+[tool.setuptools]
+packages = ["ecushape"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

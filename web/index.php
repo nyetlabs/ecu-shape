@@ -1,0 +1,571 @@
+<?php
+declare(strict_types=1);
+
+$catalog = dirname(__DIR__) . '/catalog';
+$kwpPath = $catalog . '/kwp-shape-catalog.tsv';
+$flashPath = $catalog . '/flash-shape-catalog.tsv';
+
+$labels = [
+    'family' => 'Family',
+    'connect' => 'Connect',
+    'slow_01' => 'Slow 0x01',
+    'slow_11' => 'Slow 0x11',
+    'engine_running_slow_01' => 'Engine running, slow 0x01',
+    'user_must_select_engine_stopped' => 'User must select, engine stopped',
+    'user_must_select_engine_running' => 'User must select, engine running',
+    'slow_fallback' => 'Slow fallback',
+    'fast_fallback' => 'Fast fallback',
+    'kernel_upload' => 'Kernel upload',
+    'kernel_c5' => 'Kernel 0xC5',
+    'kernel_lists_86' => 'Kernel lists 0x86',
+    'session_35' => 'Session 0x35',
+    'session_c5' => 'Session 0xC5',
+    'login_27' => 'Login 0x27',
+    'immo_precondition' => 'Immo precondition',
+    'session_85_immo' => 'Session 0x85',
+    'session_86_immo' => 'Session 0x86',
+    'eeprom_from_0x30' => 'EEPROM from 0x30',
+    'bench_hang' => 'Bench hang',
+    'provenance' => 'Provenance',
+];
+
+function h(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function ecu_link(string $pn, ?string $label = null): string
+{
+    return '<a href="?pn=' . rawurlencode($pn) . '"><code>' . h($label ?? $pn) . '</code></a>';
+}
+
+function load_tsv(string $path): array
+{
+    $lines = file($path, FILE_IGNORE_NEW_LINES);
+    if ($lines === false || $lines === []) {
+        return [];
+    }
+    $header = explode("\t", array_shift($lines));
+    $rows = [];
+    foreach ($lines as $line) {
+        if ($line === '') {
+            continue;
+        }
+        $cols = explode("\t", $line);
+        if (count($cols) !== count($header)) {
+            continue;
+        }
+        $row = array_combine($header, $cols);
+        if (substr_count($row['image'], '-') !== 1) {
+            continue;
+        }
+        $rows[] = $row;
+    }
+    return $rows;
+}
+
+function match_pn(string $image, string $pn): bool
+{
+    $image = strtoupper($image);
+    if ($image === $pn || str_starts_with($image, $pn . '-')) {
+        return true;
+    }
+    return pn_prefix(base_pn($image)) === $pn;
+}
+
+function base_pn(string $image): string
+{
+    $cut = strrpos($image, '-');
+    return $cut === false ? $image : substr($image, 0, $cut);
+}
+
+function version_of(string $image): string
+{
+    $cut = strrpos($image, '-');
+    return $cut === false ? '' : substr($image, $cut + 1);
+}
+
+function common_version(string $version): bool
+{
+    return (bool) preg_match('/^0\d{3}$/', $version);
+}
+
+function cpu_of(array $row): string
+{
+    $cpu = $row['cpu'] ?? '';
+    if ($cpu === 'ST10' || $cpu === 'C167') {
+        return $cpu;
+    }
+    $family = $row['family'] ?? '';
+    return $family !== '' ? $family : 'unknown';
+}
+
+function class_key(array $row): ?string
+{
+    if (($row['status'] ?? '') !== 'ok') {
+        return null;
+    }
+    $cpu = cpu_of($row);
+    if ($cpu === 'unknown') {
+        return null;
+    }
+    $parts = [$cpu];
+    foreach (['flash_size', 'syscon', 'windows', 'idchip'] as $col) {
+        $value = $row[$col] ?? 'unknown';
+        if ($value === '' || $value === 'unknown') {
+            return null;
+        }
+        $parts[] = $value;
+    }
+    return implode("\t", $parts);
+}
+
+function class_line(array $row): string
+{
+    $select = ($row['cscfg'] ?? '') === 'early' ? 'early chip select' : 'latched chip select';
+    $id = ($row['idchip'] ?? '') === 'yes' ? 'reads IDCHIP' : 'no IDCHIP read';
+    return $row['flash_size'] . ', ' . cpu_of($row) . ', SYSCON ' . $row['syscon'] . ', ' . $select . ', ' . $id;
+}
+
+function group_versions(array $images): array
+{
+    $groups = [];
+    foreach ($images as $image) {
+        $groups[base_pn($image)][] = version_of($image);
+    }
+    ksort($groups);
+    return $groups;
+}
+
+function pn_prefix(string $base): string
+{
+    if (preg_match('/^([0-9A-Z]*\d)[A-Z]{1,3}$/', $base, $match)) {
+        return $match[1];
+    }
+    return $base;
+}
+
+function vehicles_path(): string
+{
+    $env = getenv('ECU_VEHICLES');
+    if (is_string($env) && $env !== '' && is_file($env)) {
+        return $env;
+    }
+    return dirname(__DIR__) . '/vehicles.yaml';
+}
+
+function load_vehicles(string $path): array
+{
+    if ($path === '' || !is_file($path)) {
+        return [];
+    }
+    $out = [];
+    foreach (file($path, FILE_IGNORE_NEW_LINES) as $line) {
+        if (!preg_match('/^([0-9A-Z][0-9A-Z.-]*):\s*\{(.*)\}\s*$/', $line, $match)) {
+            continue;
+        }
+        $fields = ['engine' => '', 'code' => ''];
+        if (preg_match_all('/([A-Za-z_]+):\s*(?:"([^"]*)"|([^,}]*))/', $match[2], $pairs, PREG_SET_ORDER)) {
+            foreach ($pairs as $pair) {
+                if ($pair[1] === 'engine' || $pair[1] === 'code') {
+                    $fields[$pair[1]] = trim($pair[2] !== '' ? $pair[2] : $pair[3]);
+                }
+            }
+        }
+        $out[$match[1]] = $fields;
+    }
+    return $out;
+}
+
+function image_name(string $base, string $version): string
+{
+    return $version === '' ? $base : $base . '-' . $version;
+}
+
+function vehicle_fields(array $vehicles, string $image): array
+{
+    return $vehicles[$image] ?? ['engine' => '', 'code' => ''];
+}
+
+function vehicle_id(array $fields): string
+{
+    return $fields['engine'] . "\t" . $fields['code'];
+}
+
+function engine_label(array $fields): string
+{
+    return trim($fields['engine'] . ' ' . $fields['code']);
+}
+
+function engine_note(string $text): string
+{
+    if ($text === '') {
+        return '';
+    }
+    return ' <span class="engine">' . h($text) . '</span>';
+}
+
+function marked(string $html, bool $on): string
+{
+    return $on ? '<strong>' . $html . '</strong>' : $html;
+}
+
+function agreed_vehicle(array $images, array $vehicles): ?array
+{
+    $found = null;
+    foreach ($images as $image) {
+        if (!isset($vehicles[$image])) {
+            continue;
+        }
+        $row = $vehicles[$image];
+        if ($found === null) {
+            $found = $row;
+            continue;
+        }
+        if (vehicle_id($found) !== vehicle_id($row)) {
+            return null;
+        }
+    }
+    if ($found === null || vehicle_id($found) === "\t") {
+        return null;
+    }
+    return $found;
+}
+
+function index_list(array $images, array $query, array $known = [], array $vehicles = []): string
+{
+    $parts = [];
+    foreach (group_versions($images) as $base => $versions) {
+        $hit = false;
+        $labels = [];
+        $odd = false;
+        $versionLinks = [];
+        foreach ($versions as $version) {
+            $image = image_name($base, $version);
+            $queryHit = isset($query[$image]);
+            $hit = $hit || $queryHit;
+            $text = isset($vehicles[$image]) ? engine_label($vehicles[$image]) : '';
+            if ($text !== '') {
+                $labels[$text] = true;
+            }
+            $odd = $odd || !common_version($version);
+            $versionLinks[] = marked(ecu_link($image, $version), $queryHit) . engine_note($text);
+        }
+        $index = substr($base, strlen(pn_prefix($base)));
+        $link = marked(ecu_link($base, $index === '' ? $base : $index), $hit);
+        $split = isset($known[$base]) && count($known[$base]) > count($versions);
+        if ($split || count($labels) > 1 || $odd) {
+            $parts[] = $link . ' ' . implode(', ', $versionLinks);
+            continue;
+        }
+        $parts[] = $link . engine_note(array_key_first($labels) ?? '');
+    }
+    return implode('; ', $parts);
+}
+
+$missing = array_filter(
+    ['kwp-shape-catalog.tsv' => $kwpPath, 'flash-shape-catalog.tsv' => $flashPath],
+    fn($path) => !is_file($path)
+);
+$pn = strtoupper(trim((string) ($_GET['pn'] ?? '8D0907551M')));
+$pn = preg_replace('/\.BIN$/', '', $pn) ?? $pn;
+$pn = preg_replace('/\s+/', '', $pn) ?? $pn;
+$bad = $pn !== '' && !preg_match('/^[A-Z0-9-]+$/', $pn);
+
+$kwpHits = [];
+$flashHits = [];
+$shapes = [];
+$kwpVersions = [];
+$flashVersions = [];
+$vehicles = [];
+$imageClass = [];
+$tableRows = [];
+$byPrefix = [];
+$hitClass = [];
+$columnOrder = [];
+$queryPrefixes = [];
+$tablePrefixes = [];
+if ($missing === [] && $pn !== '' && !$bad) {
+    $kwp = load_tsv($kwpPath);
+    $flash = load_tsv($flashPath);
+    $vehicles = load_vehicles(vehicles_path());
+    foreach ($kwp as $row) {
+        $kwpVersions[base_pn($row['image'])][] = version_of($row['image']);
+        if (match_pn($row['image'], $pn)) {
+            $kwpHits[] = $row;
+        }
+    }
+    $byClass = [];
+    foreach ($flash as $row) {
+        $image = $row['image'];
+        $base = base_pn($image);
+        $flashVersions[$base][] = version_of($image);
+        $key = class_key($row);
+        $imageClass[$image] = $key;
+        $byPrefix[pn_prefix($base)][] = $row;
+        if ($key !== null) {
+            $byClass[$key][] = $image;
+        }
+        if (!match_pn($image, $pn)) {
+            continue;
+        }
+        $flashHits[$image] = $row;
+        $queryPrefixes[pn_prefix($base)] = true;
+        if ($key !== null) {
+            $hitClass[$key] = $row;
+        }
+    }
+    foreach ($flashVersions as $base => $versions) {
+        $known = [];
+        $common = [];
+        foreach ($versions as $version) {
+            if (!common_version($version)) {
+                continue;
+            }
+            $common[] = $version;
+            $fields = $vehicles[image_name($base, $version)] ?? null;
+            if ($fields === null || vehicle_id($fields) === "\t") {
+                continue;
+            }
+            $known[vehicle_id($fields)] = $fields;
+        }
+        if (count($known) !== 1) {
+            continue;
+        }
+        $fields = array_values($known)[0];
+        foreach ($common as $version) {
+            $image = image_name($base, $version);
+            if (!isset($vehicles[$image])) {
+                $vehicles[$image] = $fields;
+            }
+        }
+    }
+    usort($kwpHits, fn($a, $b) => $a['image'] <=> $b['image']);
+    foreach ($kwpHits as $row) {
+        $sig = $row;
+        unset($sig['image']);
+        $id = json_encode($sig);
+        $shapes[$id]['rows'][] = $row;
+        $shapes[$id]['sig'] = $sig;
+    }
+    $columnOrder = array_keys($hitClass);
+    usort($columnOrder, function (string $a, string $b) use ($hitClass): int {
+        $left = $hitClass[$a];
+        $right = $hitClass[$b];
+        return [$left['flash_size'], $left['syscon'], $left['idchip']]
+            <=> [$right['flash_size'], $right['syscon'], $right['idchip']];
+    });
+    $rowPrefixes = [];
+    foreach ($columnOrder as $key) {
+        foreach ($byClass[$key] as $image) {
+            $rowPrefixes[pn_prefix(base_pn($image))] = true;
+        }
+    }
+    $tablePrefixes = array_keys($rowPrefixes);
+    usort($tablePrefixes, function (string $a, string $b) use ($queryPrefixes): int {
+        return [isset($queryPrefixes[$a]) ? 0 : 1, $a] <=> [isset($queryPrefixes[$b]) ? 0 : 1, $b];
+    });
+    $queryCode = [];
+    foreach (array_keys($flashHits) as $image) {
+        $queryCode[pn_prefix(base_pn($image))][vehicle_id(vehicle_fields($vehicles, $image))] = true;
+    }
+    foreach ($tablePrefixes as $prefix) {
+        $groups = [];
+        foreach ($byPrefix[$prefix] as $row) {
+            $class = $imageClass[$row['image']];
+            if ($class === null || !isset($hitClass[$class])) {
+                continue;
+            }
+            $fields = vehicle_fields($vehicles, $row['image']);
+            $id = vehicle_id($fields);
+            $groups[$id]['fields'] = $fields;
+            $groups[$id]['images'][] = $row['image'];
+        }
+        $ids = array_keys($groups);
+        usort($ids, function (string $a, string $b) use ($queryCode, $prefix): int {
+            return [isset($queryCode[$prefix][$a]) ? 0 : 1, $a === "\t" ? 1 : 0, $a]
+                <=> [isset($queryCode[$prefix][$b]) ? 0 : 1, $b === "\t" ? 1 : 0, $b];
+        });
+        foreach ($ids as $id) {
+            $tableRows[] = [
+                'prefix' => $prefix,
+                'label' => engine_label($groups[$id]['fields']),
+                'query' => isset($queryCode[$prefix][$id]),
+                'images' => $groups[$id]['images'],
+            ];
+        }
+    }
+}
+$found = $kwpHits !== [] || $flashHits !== [];
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= $pn !== '' ? h($pn) . ' — ' : '' ?>ECU shape</title>
+<style>
+html { color-scheme: dark; }
+body { font: 16px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 72rem; padding: 0 1rem; background: #1c1c1e; color: #f2f2f7; }
+h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+h2 { font-size: 1.05rem; margin: 1.6rem 0 0.4rem; }
+table { border-collapse: collapse; width: 100%; margin: 0.4rem 0 1rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.55rem; border-top: 1px solid #3a3a3c; }
+th { font-weight: 600; }
+.part { white-space: nowrap; }
+tr.query td, tr.query th { background: #2a3340; }
+.colhead .windows { display: block; font-weight: 400; color: #aeaeb2; font-size: 0.82rem; }
+form { display: flex; gap: 0.5rem; margin-bottom: 1.4rem; }
+input { font: inherit; padding: 0.35rem 0.5rem; flex: 1; }
+button { font: inherit; padding: 0.35rem 0.7rem; }
+dl { display: grid; grid-template-columns: 14rem 1fr; gap: 0.2rem 0.8rem; margin: 0.4rem 0; }
+dt { color: #aeaeb2; }
+dd { margin: 0; }
+a { color: #6cb4ff; }
+code { font-size: 0.92em; }
+.note, .miss, .engine { color: #aeaeb2; }
+.windows { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>ECU shape</h1>
+<form method="get">
+<label>Part number <input name="pn" value="<?= h($pn) ?>" placeholder="8D0907551M" autofocus></label>
+<button type="submit">Look up</button>
+</form>
+<?php if ($missing !== []): ?>
+<p class="miss">Missing <?= h(implode(', ', array_keys($missing))) ?>. From the checkout, run <code>make catalog</code>.</p>
+<?php elseif ($bad): ?>
+<p class="miss">Use letters, digits, and hyphens.</p>
+<?php elseif ($pn === ''): ?>
+<p class="note">Part number, or the part prefix. <?= ecu_link('4B0906018') ?> is every index of that part. <?= ecu_link('4B0906018DH') ?> is that software only.</p>
+<?php elseif (!$found): ?>
+<p class="miss">No catalog row for <?= h($pn) ?>.</p>
+<?php else: ?>
+<h2>Shape</h2>
+<?php if ($shapes === []): ?>
+<p class="miss">No KWP shape row for <?= h($pn) ?>.</p>
+<?php endif; ?>
+<?php foreach ($shapes as $shape): ?>
+<?php
+$sig = $shape['sig'];
+$shown = [];
+foreach (array_keys($labels) as $col) {
+    if (!isset($sig[$col])) {
+        continue;
+    }
+    if (in_array($col, ['family', 'connect', 'provenance'], true) || ($sig[$col] !== '' && $sig[$col] !== 'unknown')) {
+        $shown[] = $col;
+    }
+}
+$versions = array_map(fn($row) => $row['image'], $shape['rows']);
+$shapePrefixes = [];
+foreach ($versions as $image) {
+    $shapePrefixes[pn_prefix(base_pn($image))][] = $image;
+}
+ksort($shapePrefixes);
+?>
+<?php if (count($shapePrefixes) > 1 || count(group_versions($versions)) > 1): ?>
+<table>
+<thead><tr><th>Part</th><th>Software</th></tr></thead>
+<tbody>
+<?php foreach ($shapePrefixes as $prefix => $images): ?>
+<tr><th class="part" scope="row"><?= ecu_link($prefix) ?></th><td><?= index_list($images, [], $kwpVersions, $vehicles) ?></td></tr>
+<?php endforeach; ?>
+</tbody>
+</table>
+<?php else: ?>
+<?php
+$only = base_pn($versions[0]);
+$split = isset($kwpVersions[$only]) && count($kwpVersions[$only]) > count(group_versions($versions)[$only]);
+?>
+<p><?= $split ? index_list($versions, [], $kwpVersions, $vehicles) : ecu_link($only) ?></p>
+<?php endif; ?>
+<?php $agreed = agreed_vehicle($versions, $vehicles); ?>
+<dl>
+<?php if ($agreed !== null && $agreed['engine'] !== ''): ?>
+<dt>Configuration</dt><dd><?= h($agreed['engine']) ?></dd>
+<?php endif; ?>
+<?php if ($agreed !== null && $agreed['code'] !== ''): ?>
+<dt>Engine code</dt><dd><?= h($agreed['code']) ?></dd>
+<?php endif; ?>
+<?php foreach ($shown as $col): ?>
+<dt><?= h($labels[$col]) ?></dt><dd><?= h($sig[$col]) ?></dd>
+<?php endforeach; ?>
+</dl>
+<?php endforeach; ?>
+
+<h2>Cross-flash</h2>
+<?php if ($flashHits === []): ?>
+<p class="miss">No hardware row for <?= h($pn) ?>.</p>
+<?php elseif ($columnOrder === []): ?>
+<p><?= index_list(array_keys($flashHits), [], $flashVersions, $vehicles) ?> is not in a cross-flash group. It matches nothing.</p>
+<?php else: ?>
+<p class="note">Each known engine code has its own row. Software with no engine code shares one row for that part number. A -0xxx version stands for that part. Any other software suffix is shown on its own. A different board for this part is listed under the table and is not a cross-flash.</p>
+<table>
+<thead>
+<tr>
+<th class="part">Part</th>
+<th>Engine code</th>
+<?php foreach ($columnOrder as $key): ?>
+<th class="colhead"><?= h(class_line($hitClass[$key])) ?><code class="windows"><?= h($hitClass[$key]['windows']) ?></code></th>
+<?php endforeach; ?>
+</tr>
+</thead>
+<tbody>
+<?php foreach ($tableRows as $entry): ?>
+<tr class="<?= $entry['query'] ? 'query' : '' ?>">
+<th class="part" scope="row"><?= $entry['prefix'] !== '' ? ecu_link($entry['prefix']) : '' ?></th>
+<td class="part"><?= h($entry['label']) ?></td>
+<?php foreach ($columnOrder as $key): ?>
+<?php
+$images = [];
+foreach ($entry['images'] as $image) {
+    if ($imageClass[$image] === $key) {
+        $images[] = $image;
+    }
+}
+?>
+<td><?= index_list($images, $flashHits, $flashVersions) ?></td>
+<?php endforeach; ?>
+</tr>
+<?php endforeach; ?>
+</tbody>
+</table>
+<?php
+$otherBoards = [];
+foreach (array_keys($queryPrefixes) as $prefix) {
+    foreach ($byPrefix[$prefix] as $row) {
+        $key = $imageClass[$row['image']];
+        if ($key !== null && isset($hitClass[$key])) {
+            continue;
+        }
+        $label = $key === null ? 'not classified' : class_line($row);
+        $otherBoards[$prefix][$label][] = $row['image'];
+    }
+}
+?>
+<?php if ($otherBoards !== []): ?>
+<p class="note">Other software of this part uses a different board.</p>
+<?php foreach ($otherBoards as $prefix => $groups): ?>
+<?php ksort($groups); ?>
+<p><?= ecu_link($prefix) ?><?php foreach ($groups as $label => $images): ?><?php
+$byCode = [];
+foreach ($images as $image) {
+    $byCode[engine_label(vehicle_fields($vehicles, $image))][] = $image;
+}
+ksort($byCode);
+?><br><?= h($label) ?>: <?php
+$bits = [];
+foreach ($byCode as $code => $coded) {
+    $list = index_list($coded, $flashHits, $flashVersions);
+    $bits[] = $code === '' ? $list : h($code) . ' ' . $list;
+}
+echo implode('; ', $bits);
+?><?php endforeach; ?></p>
+<?php endforeach; ?>
+<?php endif; ?>
+<?php endif; ?>
+<?php endif; ?>
+</body>
+</html>

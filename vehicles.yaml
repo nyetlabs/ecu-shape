@@ -1,0 +1,192 @@
+# Engine code and configuration, one software version per part number.
+# A -0xxx version is the common software for that part, so it covers the
+# other -0xxx versions. Any other suffix is its own calibration. A code is
+# recorded only when a source names it. This file is the list.
+#
+# https://files.s4wiki.com/stock/part-numbers.txt
+# https://nefariousmotorsports.com/forum/index.php?topic=1619.0
+# https://nefariousmotorsports.com/forum/index.php?topic=22383.0
+# https://www.sgaf.de/t/sw-version-motorsteuergeraet-v6-ayl/105801/6
+# https://www.gt-innovation.de/wordpress/about/tuner-support/
+
+# S4 and RS4. s4wiki part list.
+8D0907551A-0003: {engine: 2.7T, code: APB, vehicle: S4, gearbox: manual, market: NA}
+8D0907551B-0003: {engine: 2.7T, code: APB, vehicle: S4, gearbox: automatic, market: NA}
+8D0907551H-0003: {engine: 2.7T, code: APB, vehicle: S4, gearbox: manual, market: NA}
+8D0907551J-0003: {engine: 2.7T, code: APB, vehicle: S4, gearbox: automatic, market: NA}
+8D0907551L-0001: {engine: 2.7T, code: APB, vehicle: S4, gearbox: automatic, market: NA}
+8D0907551M-0002: {engine: 2.7T, code: APB, vehicle: S4, gearbox: manual, market: NA}
+8D0907551T-0003: {engine: 2.7T, code: APB, vehicle: S4, gearbox: manual, market: NA}
+# 4000 is its own calibration. The part list does not name a -0xxx version.
+8D0907551AA-4000: {engine: 2.7T, code: APB, vehicle: S4, gearbox: automatic, market: NA}
+
+8D0907551C-0002: {engine: 2.7T, code: AGB, vehicle: S4, gearbox: manual, market: EU}
+8D0907551D-0001: {engine: 2.7T, code: AGB, vehicle: S4, gearbox: manual, market: EU}
+# Part list, Generations (AGB is C/D, AZB is G/N/P), and NefMoto topic 13915
+# name this EU S4 and no engine code. AJK is the A6 part 4B0907551E.
+# The image ident is "2.7l V6/5VT" and names no code.
+8D0907551E-0002: {engine: 2.7T, vehicle: S4, market: EU}
+8D0907551G-0002: {engine: 2.7T, code: AZB, vehicle: S4, gearbox: manual, market: EU}
+8D0907551N-0001: {engine: 2.7T, code: AZB, vehicle: S4, gearbox: manual, market: EU}
+# 8D0907551P is AZB, manual, EU. No software version in the part list or corpus.
+
+8D0907551F-0001: {engine: 2.7T, code: ASJ, vehicle: RS4, gearbox: manual, market: EU}
+8D0907551K-0001: {engine: 2.7T, code: AZR, vehicle: RS4, gearbox: manual, market: EU}
+8D0907551Q-0001: {engine: 2.7T, code: AZR, vehicle: RS4, gearbox: manual, market: EU}
+
+# A6 2.7T. s4wiki part list.
+4B0907551K-0003: {engine: 2.7T, code: APB, vehicle: A6, gearbox: manual, market: NA}
+4B0907551L-0004: {engine: 2.7T, code: APB, vehicle: A6, gearbox: automatic, market: NA}
+4B0907551AA-0001: {engine: 2.7T, code: APB, vehicle: A6, gearbox: manual, market: NA}
+4B0907551AL-0001: {engine: 2.7T, code: APB, vehicle: A6, gearbox: automatic, market: NA}
+4B0907551D-0002: {engine: 2.7T, code: AJK, vehicle: A6, market: EU}
+4B0907551E-0002: {engine: 2.7T, code: AJK, vehicle: A6, market: EU}
+4B0907551F-0001: {engine: 2.7T, code: AJK, vehicle: A6, gearbox: manual, market: EU}
+4B0907551G-0002: {engine: 2.7T, code: AJK, vehicle: A6, market: EU}
+4B0907551R-0001: {engine: 2.7T, code: AZA, vehicle: A6, gearbox: automatic, market: EU}
+4B0907551S-0001: {engine: 2.7T, code: AZA, vehicle: A6, market: EU}
+4B0907551T-0001: {engine: 2.7T, code: APB, vehicle: A6, gearbox: automatic, market: NA}
+4B0907551AH-0002: {engine: 2.7T, code: AZA, vehicle: A6, gearbox: automatic, market: EU}
+# Part list names the A6 and no code. Cartelematics names ARE for
+# 0261206636, software 1037362560, version 0002.
+4B0907551M-0002: {engine: 2.7T, code: ARE, vehicle: A6, market: EU}
+# No software version in the part list or corpus:
+# P, Q, and AK are APB, manual, NA. J is AJK, EU. N is ARE, EU. AD is AZA, EU.
+
+# RS6. s4wiki part list. F is BRV, not BCY.
+4D1907558-0002: {engine: 4.2T, code: BCY, vehicle: RS6, market: EU}
+4D1907558B-0002: {engine: 4.2T, code: BCY, vehicle: RS6, market: EU}
+4D1907558C-0001: {engine: 4.2T, code: BCY, vehicle: RS6, market: EU}
+4D1907558D-0003: {engine: 4.2T, code: BCY, vehicle: RS6, market: NA}
+4D1907558F-0001: {engine: 4.2T, code: BRV, vehicle: RS6, market: EU}
+# No software version in the part list or corpus:
+# A is BCY, EU. E, DX, and DV are BCY, CA. G, CX, and EX are BRV, EU.
+
+4D0907558S-0006: {engine: "4.2", code: ART, vehicle: C5}
+4D0907559D-0002: {engine: "4.2", code: AQJ}
+4D0907559E-0002: {engine: 4.2T, code: BCY, vehicle: S6, gearbox: manual, market: EU}
+# Listings give no engine code.
+006410010A0-0000: {engine: "4.2", vehicle: "C8 Aileron"}
+
+# allroad. s4wiki part list.
+4Z7907551-0002: {engine: 2.7T, code: APB, vehicle: allroad, gearbox: manual, market: NA}
+4Z7907551K-0001: {engine: 2.7T, code: APB, vehicle: allroad, gearbox: automatic, market: NA}
+4Z7907551L-0001: {engine: 2.7T, code: APB, vehicle: allroad, gearbox: manual, market: NA}
+4Z7907551M-0001: {engine: 2.7T, code: APB, vehicle: allroad, gearbox: automatic, market: NA}
+4Z7907551B-0002: {engine: 2.7T, code: ARE, vehicle: allroad, gearbox: manual, market: EU}
+4Z7907551C-0003: {engine: 2.7T, code: ARE, vehicle: allroad, market: EU}
+4Z7907551D-0001: {engine: 2.7T, code: ARE, vehicle: allroad, gearbox: automatic, market: EU}
+4Z7907551E-0002: {engine: 2.7T, code: ARE, vehicle: allroad, market: EU}
+4Z7907551H-0002: {engine: 2.7T, code: ARE, vehicle: allroad, gearbox: automatic, market: EU}
+4Z7907551N-0003: {engine: 2.7T, code: BES, vehicle: allroad, market: EU}
+4Z7907551Q-0005: {engine: 2.7T, code: BES, vehicle: allroad, market: JP}
+4Z7907551R-0003: {engine: 2.7T, code: BEL, vehicle: "allroad, 04 A6", market: NA}
+4Z7907551S-0020: {engine: 2.7T, code: BEL, vehicle: "allroad, 04 A6", market: NA}
+4Z7907551T-0010: {engine: 2.7T, code: BEL, vehicle: allroad, market: NA}
+4Z7907551AA-0010: {engine: 2.7T, code: BEL, vehicle: allroad, market: NA}
+# No software version, and the part list names no vehicle: F is ARE, EU. P is BES, EU.
+
+# 1.8T codes named by an ETKA listing or by the ECU ident.
+# NefMoto topic 1619, and the BJ ident in topic 22383.
+06A906032BJ-0002: {engine: 1.8T, code: ARY, vehicle: "A3, Octavia"}
+06A906032DL-0002: {engine: 1.8T, code: ARZ, vehicle: "Golf, Jetta"}
+06A906032T-0003: {engine: 1.8T, code: AUQ, vehicle: Leon}
+8E0906018B-0004: {engine: 1.8T, code: AVJ, vehicle: A4}
+8L0906018M-0002: {engine: 1.8T, code: APX, vehicle: TT}
+8N0906018H-0004: {engine: 1.8T, code: BAM, vehicle: TT}
+8N0906018J-0003: {engine: 1.8T, code: AMK, vehicle: S3}
+8N0906018Q-0004: {engine: 1.8T, code: APP, vehicle: TT}
+
+# Sharan, Alhambra, and Galaxy 6-speed. sgaf, engine AYL. -0003 is the
+# common software for CT.
+022906032CT-0003: {engine: "2.8", code: AYL, vehicle: "Sharan, Alhambra, Galaxy", gearbox: manual}
+022906032DF-0003: {engine: "3.2", code: BAA}
+# This version only. TunerPad names 022906032E V007 as Golf 2.8 V6 204hp
+# and does not name an engine code. E also exists as 0008.
+022906032E-V007: {engine: "2.8", vehicle: Golf}
+
+4B0906018CG-0002: {engine: 1.8T, code: AWT, vehicle: A6}
+4B0906018DA-0006: {engine: 1.8T, code: AWM}
+4B0906018AR-0006: {engine: 1.8T, code: APU, vehicle: A6}
+07K906032BM-0711: {engine: "2.5", code: CBUA}
+06A906032BB-0004: {engine: 1.8T, code: AWD}
+06A906032AR-0005: {engine: 1.8T, code: ARZ, vehicle: "Golf GTI"}
+# Golf IV AUM. NefMoto topic 12776, software 0002.
+06A906032DR-0002: {engine: 1.8T, code: AUM, vehicle: "Golf GTI"}
+# ETKA lists these as AUQ. SG is listed as both AUM and ARX.
+06A906032HP-0001: {engine: 1.8T, code: AUQ, vehicle: A3}
+06A906032MJ-0003: {engine: 1.8T, code: AUQ, vehicle: "A3, Leon"}
+06A906032SJ-0010: {engine: 1.8T, code: AUQ}
+# Leon 180hp AUQ. Going Slow lists 06A906032DE as that engine.
+06A906032DE-0001: {engine: 1.8T, code: AUQ, vehicle: Leon}
+# 2000 Golf and Jetta AWD. NefMoto topic 1511.
+06A906032CL-V003: {engine: 1.8T, code: AWD, vehicle: "Golf, Jetta"}
+# 2002 Golf and Jetta AWP, with HS, LP, LQ, and NL. NefMoto topic 1511.
+06A906032SK-0030: {engine: 1.8T, code: AWP}
+06A906032SL-0030: {engine: 1.8T, code: AWP}
+06A906032FC-0001: {engine: 1.8T, code: AUM, vehicle: A3}
+06A906032TL-0040: {engine: 1.8T, code: BJX, vehicle: "Polo GTI"}
+
+# Codes that were only on the me7-logger list. One -0xxx row covers the
+# other -0xxx versions of that part.
+# Bosch 0261206042, sw 1037350228. 150 hp.
+4B0906018-0004: {engine: 1.8T, code: APU, vehicle: A4}
+4B0906018P-0006: {engine: 1.8T, code: ATW, vehicle: "A4, Passat", gearbox: manual, market: NA}
+4B0906018Q-0008: {engine: 1.8T, code: ATW, vehicle: "A4, Passat", gearbox: automatic, market: NA}
+4B0906018R-0003: {engine: 1.8T, code: AWT, vehicle: "A4, A6", market: EU}
+# Bosch 0261207216, sw 1037360101. 150 hp.
+4B0906018CH-0001: {engine: 1.8T, code: AVJ, vehicle: A4}
+4B0906018CM-0008: {engine: 1.8T, code: AWM, vehicle: Passat}
+# Bosch 0261207636, sw 1037362358.
+4B0906018DC-0001: {engine: 1.8T, code: AWT, vehicle: Passat, market: EU}
+4B0906018DH-0002: {engine: 1.8T, code: AWT, vehicle: "Passat, Superb", market: EU}
+# 0060 is later software of this hardware, same code.
+4B0906018DQ-0010: {engine: 1.8T, code: AWM, vehicle: Passat, market: NA}
+# Bosch 0261207440, 180 hp. 0001 is sw 1037360646, same code.
+06A906032HN-0002: {engine: 1.8T, code: AUQ, vehicle: "Golf, TT, A3, Leon, Octavia", market: EU}
+06A906032HF-0006: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", gearbox: automatic}
+# 150 hp.
+06A906032HJ-0002: {engine: 1.8T, code: AUM, vehicle: Octavia}
+06A906032HS-0008: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", gearbox: manual}
+06A906032LP-0005: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta"}
+06A906032LQ-0007: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", gearbox: automatic}
+06A906032NL-0003: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", gearbox: automatic}
+06A906032S-0004: {engine: 1.8T, code: APH, vehicle: Beetle, gearbox: automatic}
+# 2.5 NA R5, 110 kW, 6-speed automatic. US New Beetle and convertible.
+# BPR is SULEV. BPS is Tier 2. 8837, 9792, and 1864 are separate calibrations.
+07K906032B-7615: {engine: "2.5", code: BPS, vehicle: Beetle, gearbox: automatic, market: NA}
+07K906032AA-8837: {engine: "2.5", code: BPR, vehicle: Beetle, gearbox: automatic, market: NA}
+07K906032AA-9792: {engine: "2.5", code: BPR, vehicle: Beetle, gearbox: automatic, market: NA}
+07K906032BQ-1864: {engine: "2.5", code: BPR, vehicle: Beetle, gearbox: automatic, market: NA}
+8D0907558E-D03: {engine: 1.8T, code: AEB, vehicle: A4}
+8D0907558M-D01: {engine: 1.8T, code: AEB, vehicle: "A4, Passat"}
+# Bosch 0261207934, soft 1037366494.
+8E0909518AA-0004: {engine: 1.8T, code: AWT, vehicle: A4}
+# Bosch 0261208230, soft 1037368072. 0003 is the same code.
+8E0909518AK-0004: {engine: 1.8T, code: AVJ, vehicle: A4}
+8E0909518AS-0003: {engine: 1.8T, code: BEX, vehicle: A4}
+# 190 hp.
+8N0906018AL-0007: {engine: 1.8T, code: AWP, vehicle: TT, gearbox: manual, market: NA}
+# 225 hp. 0003 is the same code.
+8N0906018BB-0002: {engine: 1.8T, code: BEA, vehicle: TT, market: NA}
+8N0906018CB-0003: {engine: 1.8T, code: BAM, vehicle: TT, gearbox: manual, market: EU}
+8N0906018CJ-0001: {engine: 1.8T, code: BEA, vehicle: TT, gearbox: manual, market: NA}
+
+# Configuration only. The source names 1.8T or the car, not an engine code.
+# GT-innovation tuner list, cartelematics, and the ETKA listing.
+8E0909559E-0004: {engine: "3.0", vehicle: "A6 allroad"}
+8L0906018Q-0001: {engine: 1.8T, vehicle: TT}
+8N0906018AG-0004: {engine: 1.8T, vehicle: S3}
+8N0906018AM-0001: {engine: 1.8T, vehicle: TT}
+8N0906018AN-0004: {engine: 1.8T, code: AMU, vehicle: TT}
+8N0906018AP-0001: {engine: 1.8T, code: AUM, vehicle: TT}
+8N0906018CH-0005: {engine: 1.8T, code: AUM}
+8N0906018AQ-0002: {engine: 1.8T, vehicle: TT}
+8N0906018BC-0002: {engine: 1.8T, vehicle: "S3, TT"}
+8N0906018BD-0002: {engine: 1.8T, code: AWP, vehicle: TT}
+8N0906018BJ-0001: {engine: 1.8T, code: BAM}
+8N0906018CG-0005: {engine: 1.8T, code: BAM, vehicle: TT}
+8N0906018BH-0001: {engine: 1.8T, vehicle: S3}
+8N0906018BP-0002: {engine: 1.8T, vehicle: S3}
+8N0906018BR-0001: {engine: 1.8T, vehicle: TT}
+8N0906018CA-0010: {engine: 1.8T, vehicle: TT}

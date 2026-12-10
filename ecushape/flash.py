@@ -1,0 +1,259 @@
+"""Hardware class of a flash image: external bus setup at reset.
+
+Two images can cross-flash when flash size, the SYSCON pair, the ADDRSEL
+and BUSCON windows, the IDCHIP read, and the CPU all match. The CPU is
+read from the image: an ST10 build clears P6.3, a C167 build clears
+P4.7. A field left unknown matches nothing. The boot-block hash is not
+part of that comparison.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import sys
+from pathlib import Path
+
+from ecushape.corpus import bins, open_corpus
+
+# JNB SYSCON.10 / MOV SYSCON,#a / JMPR / MOV SYSCON,#b. The two immediates
+# differ by the ROMEN bit the reset preserves.
+_JNB = bytes.fromhex("9a8903a0")
+_JMPR = bytes.fromhex("0d02")
+_SYS = 0x89
+_MOV = bytes((0xE6, _SYS))
+_IDCHIP = bytes.fromhex("f2f47cf0")
+# CMP, then JMPR. The next instruction is BCLR of the chip-select pin.
+# P6.3 is bit address 0xE6.3. P4.7 is bit address 0xE4.7.
+_PIN = bytes.fromhex("48402d")
+_P6_3 = bytes.fromhex("3ee6")
+_P4_7 = bytes.fromhex("7ee4")
+# EXTR #1, then MOV to short address 0x12. That address is XPERCON at
+# 0xF024 while EXTR has the ESFR page selected. A C167 has no XPERCON.
+_XPERCON = bytes.fromhex("d180e612")
+_WIN = (0x0C, 0x8A, 0x0D, 0x8B, 0x0E, 0x8C, 0x0F, 0x8D)
+_SPAN = 0x40
+_BTYP = ("8d", "8m", "16d", "16m")
+_HOLE = 0xFFFE0
+_BOOT = 0x10000
+
+COLUMNS = (
+    "image",
+    "family",
+    "cpu",
+    "flash_size",
+    "syscon",
+    "cscfg",
+    "windows",
+    "idchip",
+    "boot_block",
+    "status",
+)
+_MATCH = ("flash_size", "syscon", "windows", "idchip")
+
+
+def size_label(n: int) -> str:
+    if n and n % 1024 == 0:
+        kb = n // 1024
+        if kb % 1024 == 0:
+            return f"{kb // 1024}MB"
+        return f"{kb}KB"
+    return f"{n}B"
+
+
+def _imm(data: bytes, i: int) -> int:
+    return data[i] | (data[i + 1] << 8)
+
+
+def syscon_pairs(data: bytes) -> list[tuple[int, int, int]]:
+    """Unique-or-not hits of the reset pair inside the first 64 KB."""
+    window = data[:_BOOT]
+    hits = []
+    start = 0
+    while True:
+        i = window.find(_JNB, start)
+        if i < 0:
+            return hits
+        start = i + 1
+        if i + 14 > len(window):
+            continue
+        if window[i + 4:i + 6] != _MOV or window[i + 8:i + 10] != _JMPR or window[i + 10:i + 12] != _MOV:
+            continue
+        a = _imm(window, i + 6)
+        b = _imm(window, i + 12)
+        if a ^ b != 0x0400:
+            continue
+        hits.append((i, a, b))
+
+
+def _packed_windows(data: bytes, at: int) -> tuple[int, ...] | None:
+    """ADDRSEL1, BUSCON1, ... ADDRSEL4, BUSCON4 starting at this byte."""
+    if at + 32 > len(data):
+        return None
+    if all(data[at + 4 * n] == 0xE6 and data[at + 4 * n + 1] == _WIN[n] for n in range(8)):
+        return tuple(_imm(data, at + 4 * n + 2) for n in range(8))
+    return None
+
+
+def window_immediates(data: bytes, at: int) -> tuple[int, ...] | None:
+    """The packed window run in the bytes that follow a SYSCON pair."""
+    end = min(len(data), at + _SPAN)
+    i = at
+    while i + 32 <= end:
+        found = _packed_windows(data, i)
+        if found is not None:
+            return found
+        i += 1
+    return None
+
+
+def single_syscon(data: bytes) -> list[tuple[int, int, tuple[int, ...]]]:
+    """MOV SYSCON,#imm with the window run packed on the next instruction.
+
+    ME7.1 writes one value and does not test ROMEN. A hit counts only when
+    that run starts immediately, and only the first 64 KB is searched.
+    """
+    window = data[:_BOOT]
+    hits = []
+    start = 0
+    while True:
+        i = window.find(_MOV, start)
+        if i < 0:
+            return hits
+        start = i + 1
+        if i >= 4 and window[i - 4:i] == _JNB:
+            continue
+        if i >= 2 and window[i - 2:i] == _JMPR:
+            continue
+        imms = _packed_windows(window, i + 4)
+        if imms is None:
+            continue
+        hits.append((i, _imm(window, i + 2), imms))
+
+
+def _window(addrsel: int, buscon: int) -> str:
+    bus = f"{buscon:04x}"
+    if addrsel == 0:
+        return f"off/{bus}"
+    start = (addrsel & 0xFFF0) << 8
+    size = 1 << ((addrsel & 0xF) + 12)
+    width = _BTYP[(buscon >> 6) & 3]
+    return f"{start:06x}/{size_label(size)}/{width}/{bus}"
+
+
+def windows_text(imms: tuple[int, ...]) -> str:
+    return ",".join(f"{n + 1}:{_window(imms[2 * n], imms[2 * n + 1])}" for n in range(4))
+
+
+def boot_block(data: bytes) -> str:
+    """Hash of the last 64 KB. The 8 checksum bytes at file 0xFFFE0 are zeroed."""
+    n = min(len(data), _BOOT)
+    chunk = bytearray(data[len(data) - n:])
+    start = _HOLE - (len(data) - n)
+    if start < n and start + 8 > 0:
+        lo = max(start, 0)
+        hi = min(start + 8, n)
+        chunk[lo:hi] = b"\x00" * (hi - lo)
+    return hashlib.sha256(chunk).hexdigest()
+
+
+def _even(data: bytes, needle: bytes):
+    start = 0
+    while True:
+        i = data.find(needle, start)
+        if i < 0:
+            return
+        if i % 2 == 0:
+            yield i
+        start = i + 1
+
+
+def cpu_from(data: bytes) -> str:
+    """ST10 clears P6.3. C167 clears P4.7. An XPERCON write is ST10."""
+    st10 = c167 = False
+    for i in _even(data, _PIN):
+        if i + 6 > len(data):
+            break
+        pin = data[i + 4:i + 6]
+        st10 |= pin == _P6_3
+        c167 |= pin == _P4_7
+    st10 = st10 or any(_even(data, _XPERCON))
+    if st10 == c167:
+        return "unknown"
+    return "ST10" if st10 else "C167"
+
+
+def classify(data: bytes) -> dict[str, str]:
+    row = {
+        "cpu": cpu_from(data),
+        "flash_size": size_label(len(data)),
+        "syscon": "unknown",
+        "cscfg": "unknown",
+        "windows": "unknown",
+        "idchip": "unknown",
+        "boot_block": boot_block(data),
+        "status": "unknown",
+    }
+    hits = syscon_pairs(data)
+    if len(hits) == 1:
+        at, a, _b = hits[0]
+        imms = window_immediates(data, at + 14)
+        label = f"{a:04X}/{a ^ 0x0400:04X}"
+    elif len(hits) == 0:
+        singles = single_syscon(data)
+        if len(singles) != 1:
+            return row
+        at, a, imms = singles[0]
+        label = f"{a:04X}"
+    else:
+        return row
+    row["syscon"] = label
+    row["cscfg"] = "early" if a & 0x0040 else "latched"
+    row["idchip"] = "yes" if _IDCHIP in data[at:at + _SPAN] else "no"
+    if imms is None:
+        return row
+    row["windows"] = windows_text(imms)
+    row["status"] = "ok"
+    return row
+
+
+def same_class(a: dict[str, str], b: dict[str, str]) -> bool:
+    if not all(a[key] != "unknown" and a[key] == b[key] for key in _MATCH):
+        return False
+    return (a.get("cpu") or "unknown") == (b.get("cpu") or "unknown")
+
+
+def catalog_rows(corpus: Path) -> list[dict[str, str]]:
+    rows = []
+    for image, family, path in bins(corpus):
+        row = classify(path.read_bytes())
+        row["image"] = image
+        row["family"] = family
+        rows.append(row)
+    rows.sort(key=lambda row: row["image"])
+    return rows
+
+
+def write_catalog(corpus: Path, output: Path) -> int:
+    rows = catalog_rows(corpus)
+    lines = ["\t".join(COLUMNS)]
+    lines.extend("\t".join(row[col] for col in COLUMNS) for row in rows)
+    output.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    return len(rows)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        prog="flash-shape",
+        description="Write a hardware cross-flash catalog for an ECU corpus",
+    )
+    parser.add_argument("corpus", nargs="?", type=Path, help="directory with corpus.tsv and images/")
+    parser.add_argument("-o", "--output", type=Path, required=True, help="catalog TSV to write")
+    args = parser.parse_args(argv)
+    corpus = open_corpus(args.corpus, "flash-shape")
+    count = write_catalog(corpus, args.output)
+    print(f"{count} {args.output}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

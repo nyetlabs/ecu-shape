@@ -1,0 +1,22 @@
+# Apache 2.4. This checkout may sit anywhere under the document root.
+# The only URL is this directory, or web/, and both serve web/index.php.
+# PHP still reads catalog/ and vehicles.yaml from disk. Those paths are not URLs.
+# Nginx does not read this file. Use nginx.conf for that server.
+Options -Indexes -MultiViews
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.(py|pyc|toml|yaml|yml|md|tsv|ini|cfg|conf)$">
+        Require all denied
+    </FilesMatch>
+    <FilesMatch "^\.">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^web/index\.php$ - [END]
+    RewriteRule ^$ web/index.php [END,QSA]
+    RewriteRule ^web/?$ web/index.php [END,QSA]
+    RewriteRule ^ - [F]
+</IfModule>

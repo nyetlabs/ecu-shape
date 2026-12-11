@@ -186,6 +186,7 @@
 # ETKA names AGU. NefMoto topic 16749 is a Golf GTI AGU with this part.
 # Bosch 0261206518. The ident says M3.83.
 06A906018CG-D02: {engine: 1.8T, code: AGU, vehicle: "Golf GTI"}
+06A906018CL-V02: {engine: 1.8T, code: AGU, vehicle: "Golf GTI"}
 # Golf and Bora 2.0 8V, Bosch 0261206324. No source names an engine code.
 06A906018EF-V04: {engine: "2.0", vehicle: "Golf, Bora"}
 # ETKA names APK. A listing names Golf and Bora. Bosch 0261206261.

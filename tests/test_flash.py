@@ -147,6 +147,39 @@ def test_kx_ident_is_not_a_class():
     assert classify(bytes(big))["cpu"] == "unknown"
 
 
+def baud(reload: int, ctrl: int = 0x805C) -> bytes:
+    return bytes((0xE6, 0x5A, reload & 0xFF, reload >> 8, 0xE6, 0xD8, ctrl & 0xFF, ctrl >> 8))
+
+
+def test_clock_is_part_of_the_cpu():
+    # Different clocks do not cross-flash. 0x47 is 10416.7 at 24 MHz.
+    # 0x05 is 125000. 0x3B and 0x04 are the 20 MHz pair.
+    pin = bytes.fromhex("48402d047ee4")
+    fast = classify(image(dh_body() + pin + baud(0x47) + baud(0x05)))
+    slow = classify(image(dh_body() + pin + baud(0x3B) + baud(0x04)))
+    assert fast["cpu"] == "C167@24MHz"
+    assert slow["cpu"] == "C167@20MHz"
+    assert not same_class(fast, slow)
+    f27x = classify(image(dh_body() + bytes.fromhex("48402d043ee6") + baud(0x77) + baud(0x09)))
+    assert f27x["cpu"] == "F27x@40MHz"
+    bare = classify(image(dh_body() + pin + baud(0x47, 0x005C)))
+    assert bare["cpu"] == "C167"
+    both = classify(image(dh_body() + pin + baud(0x47) + baud(0x3B)))
+    assert both["cpu"] == "C167"
+
+
+def test_kx_clock_is_part_of_the_cpu():
+    fast = bytearray(kx_image("400201"))
+    fast[0x100:0x104] = bytes.fromhex("07805f80")
+    slow = bytearray(kx_image("400600", 0x20000))
+    slow[0x100:0x104] = bytes.fromhex("05804780")
+    one = classify(bytes(fast))
+    other = classify(bytes(slow))
+    assert one["cpu"] == "87C196@16MHz"
+    assert other["cpu"] == "87C196@12MHz"
+    assert not same_class(one, other)
+
+
 def test_xpercon_write_is_f27x():
     row = classify(image(dh_body() + bytes.fromhex("d180e612030c")))
     assert row["cpu"] == "F27x"

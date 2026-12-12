@@ -3,8 +3,10 @@
 Two images can cross-flash when flash size, the SYSCON pair, the ADDRSEL
 and BUSCON windows, the IDCHIP read, and the CPU all match. The image
 identifiers are F27x and C167. F27x is a P6.3 clear or an XPERCON write.
-C167 is a P4.7 clear. A field left unknown matches nothing. The
-boot-block hash is not part of that comparison.
+C167 is a P4.7 clear. A baud reload that names one clock is part of that
+name, as in C167@24MHz. A different clock does not match. A field left
+unknown matches nothing. The boot-block hash is not part of that
+comparison.
 """
 
 from __future__ import annotations
@@ -31,6 +33,18 @@ _P4_7 = bytes.fromhex("7ee4")
 # EXTR #1, then MOV to short address 0x12. That address is XPERCON at
 # 0xF024 while EXTR has the ESFR page selected. A C167 has no XPERCON.
 _XPERCON = bytes.fromhex("d180e612")
+# MOV S0BG,#reload, then MOV S0CON,#ctrl. Bit 15 runs the generator.
+# Bit 13 is S0BRS. Async baud is fCPU / (16 * (2 + S0BRS) * (reload + 1)).
+# 10416.7 baud is 62500/6. 125000 is the fast rate. Both name 20, 24, 32, or 40.
+_S0BG = bytes((0xE6, 0x5A))
+_S0CON = bytes((0xE6, 0xD8))
+_S0R = 0x8000
+_S0BRS = 13
+# 87C196 McMESS pair, once. 0x8007/0x805F is 16 MHz. 0x8005/0x8047 is 12.
+_KX_CLOCK = (
+    (bytes.fromhex("07805f80"), 16),
+    (bytes.fromhex("05804780"), 12),
+)
 _WIN = (0x0C, 0x8A, 0x0D, 0x8B, 0x0E, 0x8C, 0x0F, 0x8D)
 _SPAN = 0x40
 _BTYP = ("8d", "8m", "16d", "16m")
@@ -206,6 +220,40 @@ def kx_token(data: bytes) -> str:
     return ""
 
 
+def _sole(found: set[int]) -> int | None:
+    return found.pop() if len(found) == 1 else None
+
+
+def _mhz(reload: int, brs: int) -> int | None:
+    step = 16 * (2 + brs) * ((reload & 0x1FFF) + 1)
+    for num, den in ((62500, 6), (125000, 1)):
+        freq, rest = divmod(num * step, den)
+        mhz = freq // 1_000_000
+        if rest == 0 and mhz * 1_000_000 == freq and mhz in (20, 24, 32, 40):
+            return mhz
+    return None
+
+
+def asc_clock(data: bytes) -> int | None:
+    """The one clock every running ASC0 baud pair names."""
+    found: set[int] = set()
+    for i in _even(data, _S0BG):
+        if i + 8 > len(data) or data[i + 4:i + 6] != _S0CON:
+            continue
+        ctrl = _imm(data, i + 6)
+        if (ctrl & _S0R) == 0:
+            continue
+        mhz = _mhz(_imm(data, i + 2), (ctrl >> _S0BRS) & 1)
+        if mhz is not None:
+            found.add(mhz)
+    return _sole(found)
+
+
+def kx_clock(data: bytes) -> int | None:
+    """16 or 12 MHz when one McMESS baud pair is present."""
+    return _sole({mhz for word, mhz in _KX_CLOCK if data.count(word) == 1})
+
+
 def cpu_from(data: bytes) -> str:
     """F27x is a P6.3 clear or an XPERCON write. C167 is a P4.7 clear.
 
@@ -228,8 +276,16 @@ def cpu_from(data: bytes) -> str:
 
 
 def classify(data: bytes) -> dict[str, str]:
+    kind = cpu_from(data)
+    if kind == "87C196":
+        mhz = kx_clock(data)
+    elif kind in ("C167", "F27x"):
+        mhz = asc_clock(data)
+    else:
+        mhz = None
+    cpu = f"{kind}@{mhz}MHz" if mhz is not None else kind
     row = {
-        "cpu": cpu_from(data),
+        "cpu": cpu,
         "flash_size": size_label(len(data)),
         "syscon": "unknown",
         "cscfg": "unknown",
@@ -239,7 +295,7 @@ def classify(data: bytes) -> dict[str, str]:
         "boot_block": boot_block(data),
         "status": "unknown",
     }
-    if row["cpu"] == "87C196":
+    if kind == "87C196":
         token = kx_token(data)
         if token:
             row["ident"] = token
@@ -268,17 +324,19 @@ def classify(data: bytes) -> dict[str, str]:
 
 
 def same_class(a: dict[str, str], b: dict[str, str]) -> bool:
-    if a.get("cpu") == "87C196" or b.get("cpu") == "87C196":
+    cpu_a = a.get("cpu") or ""
+    cpu_b = b.get("cpu") or ""
+    if cpu_a.startswith("87C196") or cpu_b.startswith("87C196"):
         token = a.get("ident") or "unknown"
         return (
-            a.get("cpu") == b.get("cpu")
+            cpu_a == cpu_b
             and a.get("flash_size") == b.get("flash_size")
             and token not in ("", "unknown")
             and token == b.get("ident")
         )
     if not all(a[key] != "unknown" and a[key] == b[key] for key in _MATCH):
         return False
-    return (a.get("cpu") or "unknown") == (b.get("cpu") or "unknown")
+    return (cpu_a or "unknown") == (cpu_b or "unknown")
 
 
 def catalog_rows(corpus: Path) -> list[dict[str, str]]:

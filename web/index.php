@@ -139,12 +139,20 @@ function known_values(array $rows, string $col): array
     return $values;
 }
 
+function cpu_kind(string $cpu): string
+{
+    if (preg_match('/^(F27x|C167|87C196)(@[0-9]+MHz)?$/', $cpu, $match)) {
+        return $match[1];
+    }
+    return '';
+}
+
 function cpu_values(array $rows): array
 {
     $out = [];
     foreach ($rows as $row) {
         $cpu = $row['cpu'] ?? '';
-        if ($cpu === 'F27x' || $cpu === 'C167' || $cpu === '87C196') {
+        if (cpu_kind($cpu) !== '') {
             $out[$cpu] = true;
         }
     }
@@ -156,7 +164,7 @@ function cpu_values(array $rows): array
 function cpu_of(array $row): string
 {
     $cpu = $row['cpu'] ?? '';
-    if ($cpu === 'F27x' || $cpu === 'C167' || $cpu === '87C196') {
+    if (cpu_kind($cpu) !== '') {
         return $cpu;
     }
     $family = $row['family'] ?? '';
@@ -169,7 +177,7 @@ function class_key(array $row): ?string
         return null;
     }
     $cpu = cpu_of($row);
-    if ($cpu === '87C196') {
+    if (cpu_kind($cpu) === '87C196') {
         $token = $row['ident'] ?? 'unknown';
         $size = $row['flash_size'] ?? 'unknown';
         if ($token === '' || $token === 'unknown' || $size === '' || $size === 'unknown') {
@@ -193,12 +201,14 @@ function class_key(array $row): ?string
 
 function class_line(array $row): string
 {
-    if (cpu_of($row) === '87C196') {
-        return $row['flash_size'] . ', 87C196, ident ' . ($row['ident'] ?? '');
+    $cpu = cpu_of($row);
+    $head = $row['flash_size'] . ', ' . $cpu;
+    if (cpu_kind($cpu) === '87C196') {
+        return $head . ', ident ' . ($row['ident'] ?? '');
     }
     $select = ($row['cscfg'] ?? '') === 'early' ? 'early chip select' : 'latched chip select';
     $id = ($row['idchip'] ?? '') === 'yes' ? 'reads IDCHIP' : 'no IDCHIP read';
-    return $row['flash_size'] . ', ' . cpu_of($row) . ', SYSCON ' . $row['syscon'] . ', ' . $select . ', ' . $id;
+    return $head . ', SYSCON ' . $row['syscon'] . ', ' . $select . ', ' . $id;
 }
 
 function group_versions(array $images): array
@@ -602,7 +612,7 @@ foreach ($shown as $col):
 <p class="note">Each known engine code has its own row. Software with no engine code shares one row for that part number. A -0xxx version stands for that part. Any other software suffix is shown on its own. A different board for this part is listed under the table and is not a cross-flash.<?php
 $kxColumn = false;
 foreach ($columnOrder as $key) {
-    if (cpu_of($hitClass[$key]) === '87C196') {
+    if (cpu_kind(cpu_of($hitClass[$key])) === '87C196') {
         $kxColumn = true;
     }
 }

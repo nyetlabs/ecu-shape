@@ -32,7 +32,7 @@ Two images can share a column when all of these are known and equal:
 - SYSCON immediate (the ROMEN pair, or the single write)
 - ADDRSEL/BUSCON windows
 - IDCHIP read, yes or no
-- CPU, `F27x`, `C167`, or `87C196`
+- CPU, `F27x`, `C167`, or `87C196`, with the clock when the baud reload names one, as in `C167@24MHz`
 
 `unknown` matches nothing on the page. `cscfg` (SYSCON bit 6, early or latched chip select) is shown and is not a separate match field. The boot-block hash is a column only. It is neither required nor sufficient. An `87C196` image matches on flash size and the ident token instead of SYSCON, windows, and IDCHIP.
 
@@ -46,6 +46,12 @@ The CPU comes from the image, not from the family string. The class is the line 
 - Both pins, or neither pin and no XPERCON write, leaves the CPU unknown.
 - A 128KB or 256KB file whose ident window `0xBF06` through `0xBF7A` contains `/1/M3.8` or `/1/M5.9` is `87C196`. That is the ME7Sum `m38_detect` check. SYSCON, windows, and IDCHIP stay unknown. These images group by flash size and the ident hardware token in that window, such as `400201`. The token grouping is a conjecture. The bench pair inside `400201` is `8D0907557P` and `8D0907558M`.
 
+The clock is part of the CPU name when one rate is named, as in `C167@24MHz`, `F27x@40MHz`, or `87C196@16MHz`. A different clock does not share a column. `C167@20MHz` does not match `C167@24MHz`. The image was built for that clock. No bench swap across clocks is recorded. Two clocks in one image, or none, leave the name bare. A bare name does not match a clocked one.
+
+C167 and F27x take the clock from ASC0. The pair is `MOV S0BG,#reload` (`e6 5a`) and, as the next instruction, `MOV S0CON,#ctrl` (`e6 d8`) with bit 15 set. Bit 13 is S0BRS. The baud is `fCPU / (16 * (2 + S0BRS) * (reload + 1))`. The two rates are 10416.7 and 125000. The clocks those rates name are 20, 24, 32, and 40 MHz, and both rates have to name the same one. A word with bit 15 clear is not a running generator.
+
+`87C196` takes the clock from the McMESS baud pair, present once. `07 80 5f 80` is 16 MHz. `05 80 47 80` is 12 MHz. The crystal is `f / (16 * (reload + 1))`, and the high bit of each word is not part of the reload.
+
 ME7.1, ME7.2, ME7.4, ME7.5, and ME71 images in this corpus are C167. ME7.1.1 images are F27x. ME7.2 SYSCON (`E704/E304`) keeps those images in their own group. Do not split ME7.1 from ME7.5. Both are C167. ME7.8 is both: `0261206241` and `0261206579` are C167, and `0261208300` is F27x.
 
 SYSCON is taken from the first 64 KB only.
@@ -56,6 +62,8 @@ SYSCON is taken from the first 64 KB only.
 - IDCHIP is the byte string `f2 f4 7c f0` inside the 64 bytes that follow the SYSCON hit.
 
 The on-chip ROM is a separate fact. The flash calls it with `CALLS` to segment 0. DC-class startup calls `0x1342`. DH-class C167 startup calls `0x0F62`. The 16-bit additive checksum of that ROM was measured as `6DE5` on the DC processor and `DCA0` on the DH processor. Those values are not stored in the flash file. Inside each current bus class the startup target is the same, so the checksum does not split a group the bus already separated. Do not invent a checksum for a class that has no measurement.
+
+The 5-baud table for the external-EPROM 07K images is the on-chip file at CPU `0x18000`. The 32 KB file at `0x000000` has no row. The measured row is slow address `0x01`, keys `EF` `8F`, and that file has no `0x11` row. The dumps are `07K906032AA-8837`, `07K906032AA-9792`, `07K906032BQ-1864`, and `07K906032CM-4585`. `kwp-shape` reads the `0x18000` file when it is beside the image and records connect `internal`. The on-chip image compares `0x81`, `0x85`, and `0x86` on RL4, and the `0x86` branch displacement is `0x18`. The catalog's `0x86` list looks for the RL5 chain, so that column stays `no`. Kernel upload and kernel `0xC5` stay `compare`. The erase and upload byte strings are absent from that file. `07K906032B-7615` has the same `0x01` row in the external image, so connect is `direct`, and a second row at `0x33` uses keys `E9` `8F`. The classifier does not record the `0x33` row. `07K906032BM-0711` has no 5-baud row in the external file and no on-chip dump, so connect stays `none`.
 
 EEPROM and immobilizer compatibility is not a class yet.
 
@@ -75,7 +83,7 @@ php -S 127.0.0.1:8765 -t web
 
 Open `http://127.0.0.1:8765/?pn=4B0906018DH` or `?pn=4B0906018`. The server reads `catalog/` on each request. Run `make catalog` again after a classifier change.
 
-A lookup leads with the ME version, the CPU (`F27x`, `C167`, or `87C196`), and the flash size of the images that matched. The engine configuration and code are the next line, such as `2.7T APB`. The CPU is the image signal. The family string is not a CPU.
+A lookup leads with the ME version, the CPU (`F27x@40MHz`, `C167@24MHz`, or `87C196@16MHz`, bare when the clock is not named), and the flash size of the images that matched. The engine configuration and code are the next line, such as `2.7T APB`. The CPU is the image signal. The family string is not a CPU.
 
 Deploy is a checkout of this repo next to `ecu-corpus`, then `make catalog`. The root `.htaccess` answers the checkout URL and `web/` with `web/index.php` and forbids the rest. `web/.htaccess` is the same lock when the document root is `web/` itself. Apache needs `AllowOverride All` (or at least `FileInfo AuthConfig`) and `mod_rewrite`. Nginx does not read `.htaccess`. Include `nginx.conf` in the server block and replace the `ecu-shape` prefix with the checkout directory name. The PHP user needs to read `catalog/` and `vehicles.yaml` on disk.
 

@@ -1,10 +1,10 @@
 """Hardware class of a flash image: external bus setup at reset.
 
 Two images can cross-flash when flash size, the SYSCON pair, the ADDRSEL
-and BUSCON windows, the IDCHIP read, and the CPU all match. The CPU is
-read from the image: an ST10 build clears P6.3, a C167 build clears
-P4.7. A field left unknown matches nothing. The boot-block hash is not
-part of that comparison.
+and BUSCON windows, the IDCHIP read, and the CPU all match. The image
+identifiers are F27x and C167. F27x is a P6.3 clear or an XPERCON write.
+C167 is a P4.7 clear. A field left unknown matches nothing. The
+boot-block hash is not part of that comparison.
 """
 
 from __future__ import annotations
@@ -207,23 +207,23 @@ def kx_token(data: bytes) -> str:
 
 
 def cpu_from(data: bytes) -> str:
-    """ST10 clears P6.3. C167 clears P4.7. An XPERCON write is ST10.
+    """F27x is a P6.3 clear or an XPERCON write. C167 is a P4.7 clear.
 
-    Neither of those, plus the ME7Sum M3.8/M5.9 ident, is AN87C196Kx.
-    The x is the unread device suffix.
+    No C166 part is recorded. Neither of those, plus the ME7Sum M3.8/M5.9
+    ident, is 87C196. The ordering suffix is not read.
     """
-    st10 = c167 = False
+    f27x = c167 = False
     for i in _even(data, _PIN):
         if i + 6 > len(data):
             break
         pin = data[i + 4:i + 6]
-        st10 |= pin == _P6_3
+        f27x |= pin == _P6_3
         c167 |= pin == _P4_7
-    st10 = st10 or any(_even(data, _XPERCON))
-    if st10 != c167:
-        return "ST10" if st10 else "C167"
-    if not st10 and kx_ident(data):
-        return "AN87C196Kx"
+    f27x = f27x or any(_even(data, _XPERCON))
+    if f27x != c167:
+        return "F27x" if f27x else "C167"
+    if not f27x and kx_ident(data):
+        return "87C196"
     return "unknown"
 
 
@@ -239,7 +239,7 @@ def classify(data: bytes) -> dict[str, str]:
         "boot_block": boot_block(data),
         "status": "unknown",
     }
-    if row["cpu"] == "AN87C196Kx":
+    if row["cpu"] == "87C196":
         token = kx_token(data)
         if token:
             row["ident"] = token
@@ -268,7 +268,7 @@ def classify(data: bytes) -> dict[str, str]:
 
 
 def same_class(a: dict[str, str], b: dict[str, str]) -> bool:
-    if a.get("cpu") == "AN87C196Kx" or b.get("cpu") == "AN87C196Kx":
+    if a.get("cpu") == "87C196" or b.get("cpu") == "87C196":
         token = a.get("ident") or "unknown"
         return (
             a.get("cpu") == b.get("cpu")

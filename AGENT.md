@@ -18,9 +18,11 @@ The corpus is `../ecu-corpus` beside this checkout, with `corpus.tsv` and `image
 
 ## Cross-flash
 
-`ecushape/flash.py` is the match. A C166 column requires flash size, SYSCON, ADDRSEL/BUSCON windows, IDCHIP, and CPU, each known and equal. An `AN87C196Kx` column requires flash size and the ident token. `cscfg` and `boot_block` are shown and are not match fields. Engine code, Bosch hardware number, and layout id are not match fields.
+`ecushape/flash.py` is the match. A C167 or F27x column requires flash size, SYSCON, ADDRSEL/BUSCON windows, IDCHIP, and CPU, each known and equal. An `87C196` column requires flash size and the ident token. `cscfg` and `boot_block` are shown and are not match fields. Engine code, Bosch hardware number, and layout id are not match fields.
 
-CPU comes from the image. `BCLR P6.3` after `CMP` / `JMPR`, or an XPERCON write (`d1 80 e6 12`), is ST10. The same prefix then `BCLR P4.7` is C167. Both of those signals leaves the CPU unknown. Neither of them, plus the ME7Sum ident window (`0xBF06` through `0xBF7A` holding `/1/M3.8` or `/1/M5.9` in a 128KB or 256KB file), is `AN87C196Kx`. The `x` is the unread suffix. That ident leaves SYSCON, windows, and IDCHIP unknown. The cross-flash class for these images is flash size plus the ident hardware token, such as `400201`. That grouping is a conjecture. Do not map the family string onto the CPU.
+CPU comes from the image. The identifiers are F27x and C167. `BCLR P6.3` after `CMP` / `JMPR`, or an XPERCON write (`d1 80 e6 12`), is F27x. The same prefix then `BCLR P4.7` is C167. Both of those signals leave the CPU unknown. Neither of them, plus the ME7Sum ident window (`0xBF06` through `0xBF7A` holding `/1/M3.8` or `/1/M5.9` in a 128KB or 256KB file), is `87C196`. The ordering suffix is not read. That ident leaves SYSCON, windows, and IDCHIP unknown. The cross-flash class for these images is flash size plus the ident hardware token, such as `400201`. That grouping is a conjecture. Do not map the family string onto the CPU.
+
+Specific parts are not classes. AN87C196KR and AN87C196KK are `87C196` parts seen in the field. The M5.9.2 bench suffix is not recorded. NefMoto topic 1168 names `06A906018CG` as AN87C196KR. Which boards are KK is not recorded. M3.8 is the same family. C167CS is recorded as C167. IDCHIP high byte `0x0C` is that id, in the shared reset init. No C166 part is recorded. No F27x ordering code is recorded.
 
 The ME7Sum map in `csum/m38.c` was compared across the fifteen images that match that ident. Fourteen are 256KB. `8D0907558E-D03` is the 128KB file, and its ident says `/1/M3.82`. `06A906018CG-D02` is 256KB and its ident says `/1/M3.83`, so the length and the version letters disagree. The byte sum at `0xBF00` matches on all fifteen. The holes at `0x400` and `0x1B00`, and the 16KB windows from `0xC000`, follow the length. The `0x1F00` hole runs through `0x201F` on fourteen files. `037906018H-V04` stops at `0x2000`, inside the same `4220AH` ident group as `037906018D` and `037906018E`. The ident hardware field differs (`400201`, `400303`, `400600`, `4220A9`, `4220AH`, `4220KB`). `8D0907558M` shares `400201` with `8D0907557P` and `8D0907559`. The bench pair is `8D0907557P` flashed onto `8D0907558M`. Both are in the corpus. `8D0907559` is in that token and has no bench capture. The other tokens are `4220AH`, `4220A9`, `4220KB`, `400303`, and `400600`. The page groups each token with its flash size. The only measured KWP row is the `8D0907558M-D01` bench overlay.
 
@@ -32,7 +34,7 @@ SYSCON is read from the first 64 KB. The pair is `JNB SYSCON.10` and two immedia
 
 ## Page
 
-A lookup leads with ME version, CPU (`ST10`, `C167`, or `AN87C196Kx`), and flash size for the images that matched. The next line is the engine configuration and code. The family string is not a CPU.
+A lookup leads with ME version, CPU (`F27x`, `C167`, or `87C196`), and flash size for the images that matched. The next line is the engine configuration and code. The family string is not a CPU.
 
 The stem strips 1 to 3 trailing letters after a digit. Columns are the classes of the images that matched the query. Another board for that part is listed under the table and is not a peer. One engine code is one row. Indexes with no code share one blank row for that stem, shown as indexes.
 

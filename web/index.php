@@ -144,7 +144,7 @@ function cpu_values(array $rows): array
     $out = [];
     foreach ($rows as $row) {
         $cpu = $row['cpu'] ?? '';
-        if ($cpu === 'ST10' || $cpu === 'C167' || $cpu === 'AN87C196Kx') {
+        if ($cpu === 'F27x' || $cpu === 'C167' || $cpu === '87C196') {
             $out[$cpu] = true;
         }
     }
@@ -156,7 +156,7 @@ function cpu_values(array $rows): array
 function cpu_of(array $row): string
 {
     $cpu = $row['cpu'] ?? '';
-    if ($cpu === 'ST10' || $cpu === 'C167' || $cpu === 'AN87C196Kx') {
+    if ($cpu === 'F27x' || $cpu === 'C167' || $cpu === '87C196') {
         return $cpu;
     }
     $family = $row['family'] ?? '';
@@ -169,7 +169,7 @@ function class_key(array $row): ?string
         return null;
     }
     $cpu = cpu_of($row);
-    if ($cpu === 'AN87C196Kx') {
+    if ($cpu === '87C196') {
         $token = $row['ident'] ?? 'unknown';
         $size = $row['flash_size'] ?? 'unknown';
         if ($token === '' || $token === 'unknown' || $size === '' || $size === 'unknown') {
@@ -193,8 +193,8 @@ function class_key(array $row): ?string
 
 function class_line(array $row): string
 {
-    if (cpu_of($row) === 'AN87C196Kx') {
-        return $row['flash_size'] . ', AN87C196Kx, ident ' . ($row['ident'] ?? '');
+    if (cpu_of($row) === '87C196') {
+        return $row['flash_size'] . ', 87C196, ident ' . ($row['ident'] ?? '');
     }
     $select = ($row['cscfg'] ?? '') === 'early' ? 'early chip select' : 'latched chip select';
     $id = ($row['idchip'] ?? '') === 'yes' ? 'reads IDCHIP' : 'no IDCHIP read';
@@ -602,11 +602,11 @@ foreach ($shown as $col):
 <p class="note">Each known engine code has its own row. Software with no engine code shares one row for that part number. A -0xxx version stands for that part. Any other software suffix is shown on its own. A different board for this part is listed under the table and is not a cross-flash.<?php
 $kxColumn = false;
 foreach ($columnOrder as $key) {
-    if (cpu_of($hitClass[$key]) === 'AN87C196Kx') {
+    if (cpu_of($hitClass[$key]) === '87C196') {
         $kxColumn = true;
     }
 }
-?><?= $kxColumn ? ' An AN87C196Kx column is the ident token. That grouping is a conjecture.' : '' ?></p>
+?><?= $kxColumn ? ' An 87C196 column is the ident token. That grouping is a conjecture.' : '' ?></p>
 <table>
 <thead>
 <tr>

@@ -32,21 +32,21 @@ Two images can share a column when all of these are known and equal:
 - SYSCON immediate (the ROMEN pair, or the single write)
 - ADDRSEL/BUSCON windows
 - IDCHIP read, yes or no
-- CPU, `ST10`, `C167`, or `AN87C196Kx`
+- CPU, `F27x`, `C167`, or `87C196`
 
-`unknown` matches nothing on the page. `cscfg` (SYSCON bit 6, early or latched chip select) is shown and is not a separate match field. The boot-block hash is a column only. It is neither required nor sufficient. An `AN87C196Kx` image matches on flash size and the ident token instead of SYSCON, windows, and IDCHIP.
+`unknown` matches nothing on the page. `cscfg` (SYSCON bit 6, early or latched chip select) is shown and is not a separate match field. The boot-block hash is a column only. It is neither required nor sufficient. An `87C196` image matches on flash size and the ident token instead of SYSCON, windows, and IDCHIP.
 
 These are not the brick test: engine code, Bosch hardware number, layout block (`22m`, `24b`, `24C`, `24E`, `24G`, `24H`). A layout `24H` file has already run on a layout `24b` ECU.
 
-The CPU comes from the image, not from the family string.
+The CPU comes from the image, not from the family string. The class is the line that signal can show.
 
-- `CMP` / `JMPR` / `BCLR P6.3` (`48 40 2d` then `3e e6`) is an ST10 build. P6.3 is the ST10 chip select.
+- `CMP` / `JMPR` / `BCLR P6.3` (`48 40 2d` then `3e e6`) is an F27x build. P6.3 is the F27x chip select.
 - The same sequence clearing `P4.7` (`7e e4`) is a C167 build.
-- `EXTR #1` then `MOV` to short address `0x12` (`d1 80 e6 12`) writes XPERCON and is ST10. A C167 has no XPERCON.
-- Both pins, or neither pin and no XPERCON write, leaves the C166 CPU unknown.
-- A 128KB or 256KB file whose ident window `0xBF06` through `0xBF7A` contains `/1/M3.8` or `/1/M5.9` is `AN87C196Kx`. That is the ME7Sum `m38_detect` check. The `x` is the unread device suffix. SYSCON, windows, and IDCHIP stay unknown. These images group by flash size and the ident hardware token in that window, such as `400201`. The token grouping is a conjecture. The bench pair inside `400201` is `8D0907557P` and `8D0907558M`.
+- `EXTR #1` then `MOV` to short address `0x12` (`d1 80 e6 12`) writes XPERCON and is F27x. A C167 has no XPERCON.
+- Both pins, or neither pin and no XPERCON write, leaves the CPU unknown.
+- A 128KB or 256KB file whose ident window `0xBF06` through `0xBF7A` contains `/1/M3.8` or `/1/M5.9` is `87C196`. That is the ME7Sum `m38_detect` check. SYSCON, windows, and IDCHIP stay unknown. These images group by flash size and the ident hardware token in that window, such as `400201`. The token grouping is a conjecture. The bench pair inside `400201` is `8D0907557P` and `8D0907558M`.
 
-ME7.1.1 images in this corpus are ST10. ME7.1, ME7.5, and ME71 images are C167. ME7.2 images also clear P4.7, so they are C167, and their SYSCON (`E704/E304`) keeps them in their own group. Do not split ME7.1 from ME7.5. Both are C167.
+ME7.1, ME7.2, ME7.4, ME7.5, and ME71 images in this corpus are C167. ME7.1.1 images are F27x. ME7.2 SYSCON (`E704/E304`) keeps those images in their own group. Do not split ME7.1 from ME7.5. Both are C167. ME7.8 is both: `0261206241` and `0261206579` are C167, and `0261208300` is F27x.
 
 SYSCON is taken from the first 64 KB only.
 
@@ -59,6 +59,14 @@ The on-chip ROM is a separate fact. The flash calls it with `CALLS` to segment 0
 
 EEPROM and immobilizer compatibility is not a class yet.
 
+## CPUs
+
+The class is not the ordering code. These are the exact parts named so far.
+
+- AN87C196KR and AN87C196KK are `87C196` parts seen in the field. The M5.9.2 bench suffix is not recorded. NefMoto topic 1168 names `06A906018CG` as AN87C196KR. Which boards are KK is not recorded. M3.82 and M3.83 are the same family.
+- C167CS is recorded as C167. IDCHIP high byte `0x0C` is that id. The compare is in the shared reset init, in ME7.5 and ME7.1.1 images.
+- No C166 part is recorded. No F27x ordering code is recorded.
+
 ## Lookup page
 
 ```
@@ -67,7 +75,7 @@ php -S 127.0.0.1:8765 -t web
 
 Open `http://127.0.0.1:8765/?pn=4B0906018DH` or `?pn=4B0906018`. The server reads `catalog/` on each request. Run `make catalog` again after a classifier change.
 
-A lookup leads with the ME version, the CPU (`ST10`, `C167`, or `AN87C196Kx`), and the flash size of the images that matched. The engine configuration and code are the next line, such as `2.7T APB`. The CPU is the image signal. The family string is not a CPU.
+A lookup leads with the ME version, the CPU (`F27x`, `C167`, or `87C196`), and the flash size of the images that matched. The engine configuration and code are the next line, such as `2.7T APB`. The CPU is the image signal. The family string is not a CPU.
 
 Deploy is a checkout of this repo next to `ecu-corpus`, then `make catalog`. The root `.htaccess` answers the checkout URL and `web/` with `web/index.php` and forbids the rest. `web/.htaccess` is the same lock when the document root is `web/` itself. Apache needs `AllowOverride All` (or at least `FileInfo AuthConfig`) and `mod_rewrite`. Nginx does not read `.htaccess`. Include `nginx.conf` in the server block and replace the `ecu-shape` prefix with the checkout directory name. The PHP user needs to read `catalog/` and `vehicles.yaml` on disk.
 

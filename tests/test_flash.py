@@ -97,16 +97,16 @@ def test_unconditional_syscon_is_its_own_class():
     assert not same_class(twice, s4)
 
 
-def test_st10_does_not_match_c167():
+def test_f27x_does_not_match_c167():
     # CMP / JMPR / BCLR P4.7, and the same with BCLR P6.3.
     c167 = classify(image(dh_body() + bytes.fromhex("48402d047ee4")))
     other = classify(image(dh_body() + bytes.fromhex("48402d107ee4")))
-    st10 = classify(image(dh_body() + bytes.fromhex("48402d043ee6")))
+    f27x = classify(image(dh_body() + bytes.fromhex("48402d043ee6")))
     assert c167["cpu"] == "C167"
-    assert st10["cpu"] == "ST10"
+    assert f27x["cpu"] == "F27x"
     assert same_class(c167, other)
-    assert not same_class(c167, st10)
-    assert not same_class(other, st10)
+    assert not same_class(c167, f27x)
+    assert not same_class(other, f27x)
 
 
 def kx_image(token: str, size: int = 0x40000) -> bytes:
@@ -121,7 +121,7 @@ def test_kx_token_is_the_class():
     same = classify(kx_image("400201"))
     other = classify(kx_image("4220A9"))
     small = classify(kx_image("400201", 0x20000))
-    assert one["cpu"] == "AN87C196Kx"
+    assert one["cpu"] == "87C196"
     assert one["ident"] == "400201"
     assert one["status"] == "ok"
     assert one["syscon"] == "unknown"
@@ -135,7 +135,7 @@ def test_kx_ident_is_not_a_class():
     data = bytearray(b"\xff" * 0x40000)
     data[0xBF06:0xBF0E] = b"/1/M5.92"
     row = classify(bytes(data))
-    assert row["cpu"] == "AN87C196Kx"
+    assert row["cpu"] == "87C196"
     assert row["status"] == "unknown"
     assert row["syscon"] == "unknown"
     assert not same_class(row, row)
@@ -147,9 +147,9 @@ def test_kx_ident_is_not_a_class():
     assert classify(bytes(big))["cpu"] == "unknown"
 
 
-def test_xpercon_write_is_st10():
+def test_xpercon_write_is_f27x():
     row = classify(image(dh_body() + bytes.fromhex("d180e612030c")))
-    assert row["cpu"] == "ST10"
+    assert row["cpu"] == "F27x"
 
 
 def test_bad_xor_and_double_hit_match_nothing():

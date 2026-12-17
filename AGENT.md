@@ -38,6 +38,8 @@ SYSCON is read from the first 64 KB. The pair is `JNB SYSCON.10` and two immedia
 
 A lookup leads with ME version, CPU (`F27x@40MHz`, `C167@24MHz`, or `87C196@16MHz`, bare when the clock is not named), and flash size for the images that matched. The next line is the engine configuration and code. The family string is not a CPU.
 
+The shape block names upload (0x35), programming (0x85), development (0x86), and checksum (0xC5), and shows which tool sends each step.
+
 The stem strips 1 to 3 trailing letters after a digit. Columns are the classes of the images that matched the query. Another board for that part is listed under the table and is not a peer. One engine code is one row. Indexes with no code share one blank row for that stem, shown as indexes.
 
 A version matching `^0\d{3}$` stands for that part. Any other suffix is its own calibration. Agreed engine and code copy from known `0xxx` versions of the same base onto other `0xxx` versions that have no row. Disagreement copies nothing.

@@ -5,6 +5,12 @@ $catalog = dirname(__DIR__) . '/catalog';
 $kwpPath = $catalog . '/kwp-shape-catalog.tsv';
 $flashPath = $catalog . '/flash-shape-catalog.tsv';
 
+$svc = [
+    'upload' => 'upload (0x35)',
+    'programming' => 'programming (0x85)',
+    'development' => 'development (0x86)',
+    'checksum' => 'checksum (0xC5)',
+];
 $labels = [
     'connect' => 'Connect',
     'slow_01' => 'Slow 0x01',
@@ -14,15 +20,15 @@ $labels = [
     'user_must_select_engine_running' => 'User must select, engine running',
     'slow_fallback' => 'Slow fallback',
     'fast_fallback' => 'Fast fallback',
-    'kernel_upload' => 'Kernel upload',
-    'kernel_c5' => 'Kernel 0xC5',
-    'kernel_lists_86' => 'Kernel lists 0x86',
-    'session_35' => 'Session 0x35',
-    'session_c5' => 'Session 0xC5',
+    'kernel_upload' => 'Kernel ' . $svc['upload'],
+    'kernel_c5' => 'Kernel ' . $svc['checksum'],
+    'kernel_lists_86' => 'Kernel lists ' . $svc['development'],
+    'session_35' => 'Session ' . $svc['upload'],
+    'session_c5' => 'Session ' . $svc['checksum'],
     'login_27' => 'Login 0x27',
     'immo_precondition' => 'Immo precondition',
-    'session_85_immo' => 'Session 0x85',
-    'session_86_immo' => 'Session 0x86',
+    'session_85_immo' => 'Session ' . $svc['programming'],
+    'session_86_immo' => 'Session ' . $svc['development'],
     'eeprom_from_0x30' => 'EEPROM from 0x30',
     'bench_hang' => 'Bench hang',
     'provenance' => 'Provenance',
@@ -48,13 +54,13 @@ $brief = [
     'user_must_select_engine_running' => 'select',
     'slow_fallback' => 'slow',
     'fast_fallback' => 'fast',
-    'kernel_upload' => 'upload',
-    'kernel_c5' => '0xC5',
-    'kernel_lists_86' => '0x86',
-    'session_35' => '0x35',
-    'session_c5' => '0xC5',
-    'session_85_immo' => '0x85',
-    'session_86_immo' => '0x86',
+    'kernel_upload' => $svc['upload'],
+    'kernel_c5' => $svc['checksum'],
+    'kernel_lists_86' => $svc['development'],
+    'session_35' => $svc['upload'],
+    'session_c5' => $svc['checksum'],
+    'session_85_immo' => $svc['programming'],
+    'session_86_immo' => $svc['development'],
 ];
 $foldOf = [];
 foreach ($folds as $name => $cols) {
@@ -71,6 +77,55 @@ function h(string $value): string
 function ecu_link(string $pn, ?string $label = null): string
 {
     return '<a href="?pn=' . rawurlencode($pn) . '"><code>' . h($label ?? $pn) . '</code></a>';
+}
+
+function ext_link(string $href, string $label): string
+{
+    return '<a href="' . h($href) . '">' . h($label) . '</a>';
+}
+
+function catalog_bit(array $sig, string $col, string $name, bool $optional = false): string
+{
+    $value = $sig[$col] ?? '';
+    if ($value === '' || $value === 'unknown') {
+        return $optional ? '' : 'The catalog does not record ' . h($name) . '.';
+    }
+    return ($optional ? ' ' : '') . h($name) . ' ' . h($value) . '.';
+}
+
+function shape_flow(array $sig, array $brief, array $labels): string
+{
+    $kwp = 'https://github.com/NefMoto/NefMotoOpenSource/blob/master/docs/KWP2000.md';
+    $flashing = 'https://github.com/NefMoto/NefMotoOpenSource/blob/master/docs/user-guide/flashing.md';
+    $logger = 'https://github.com/nyetlabs/me7-logger/blob/master/docs/kwp-connect.md';
+    $lists = catalog_bit($sig, 'kernel_lists_86', $labels['kernel_lists_86'], true);
+    if ($lists !== '') {
+        $lists .= ' That is the programming kernel\'s compare, not the stock session arm me7-logger scans.';
+    }
+    $steps = [
+        catalog_bit($sig, 'connect', 'Connect') . ' '
+            . catalog_bit($sig, 'slow_01', 'Slow 0x01') . ' '
+            . catalog_bit($sig, 'slow_11', 'Slow 0x11')
+            . ' Both tools start here. The flasher defaults to slow 0x01, and uses 0x11 when that row is direct KWP ('
+            . ext_link($kwp, 'KWP2000 notes') . '). me7-logger prefers the address where KWP lives ('
+            . ext_link($logger, 'kwp-connect') . ').',
+        catalog_bit($sig, 'session_86_immo', $brief['session_86_immo'])
+            . ' me7-logger opens it for the RAM handler when its own scan finds the arm; otherwise it stays on stock 0x23 at 10400. The flasher opens it from the default session before a read\'s upload probe ('
+            . ext_link($flashing, 'flashing') . ').',
+        catalog_bit($sig, 'session_85_immo', $brief['session_85_immo'])
+            . ' The flasher opens it from the default session before a write. A failed open erases nothing. me7-logger does not open it to log ('
+            . ext_link($flashing, 'flashing') . ').',
+        catalog_bit($sig, 'kernel_upload', $brief['kernel_upload'])
+            . catalog_bit($sig, 'session_35', $labels['session_35'], true)
+            . $lists
+            . ' The flasher sends RequestUpload. A development-session probe of 0x11, 0x90, or 0x33 opens programming once. me7-logger does not send it ('
+            . ext_link($kwp, 'KWP2000 notes') . ').',
+        catalog_bit($sig, 'kernel_c5', $brief['kernel_c5'])
+            . catalog_bit($sig, 'session_c5', $labels['session_c5'], true)
+            . ' The flasher uses it for a diff read or diff write. A programming session with no upload still tries it. me7-logger does not send it ('
+            . ext_link($flashing, 'flashing') . ').',
+    ];
+    return '<ol class="flow">' . implode('', array_map(fn($step) => '<li>' . $step . '</li>', $steps)) . '</ol>';
 }
 
 function load_tsv(string $path): array
@@ -506,11 +561,14 @@ button { font: inherit; padding: 0.35rem 0.7rem; }
 a { color: #6cb4ff; }
 code { font-size: 0.92em; }
 .note, .miss, .engine { color: #aeaeb2; }
+.flow { margin: 0.2rem 0 1.4rem; padding-left: 1.2rem; }
+.flow li { margin: 0.35rem 0; }
 .windows { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <h1>ECU shape</h1>
+<p class="note"><?= ext_link('https://github.com/nyetlabs/ecu-shape/', 'ecu-shape') ?> · <?= ext_link('https://github.com/NefMoto/NefMotoOpenSource', 'NefMoto ECU Flasher') ?> · <?= ext_link('https://github.com/nyetlabs/me7-logger', 'me7-logger') ?></p>
 <form method="get">
 <label>Part number <input name="pn" value="<?= h($pn) ?>" placeholder="8D0907551M" autofocus></label>
 <button type="submit">Look up</button>
@@ -601,6 +659,7 @@ foreach ($shown as $col):
 <dt><?= h($labels[$col]) ?></dt><dd><?= h($sig[$col]) ?></dd>
 <?php endforeach; ?>
 </div>
+<?= shape_flow($sig, $brief, $labels) ?>
 <?php endforeach; ?>
 
 <h2>Cross-flash</h2>

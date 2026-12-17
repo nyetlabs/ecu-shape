@@ -85,6 +85,8 @@ Open `http://127.0.0.1:8765/?pn=4B0906018DH` or `?pn=4B0906018`. The server read
 
 A lookup leads with the ME version, the CPU (`F27x@40MHz`, `C167@24MHz`, or `87C196@16MHz`, bare when the clock is not named), and the flash size of the images that matched. The engine configuration and code are the next line, such as `2.7T APB`. The CPU is the image signal. The family string is not a CPU.
 
+The shape block names upload (0x35), programming (0x85), development (0x86), and checksum (0xC5), and shows which tool sends each step.
+
 Deploy is a checkout of this repo next to `ecu-corpus`, then `make catalog`. The root `.htaccess` answers the checkout URL and `web/` with `web/index.php` and forbids the rest. `web/.htaccess` is the same lock when the document root is `web/` itself. Apache needs `AllowOverride All` (or at least `FileInfo AuthConfig`) and `mod_rewrite`. Nginx does not read `.htaccess`. Include `nginx.conf` in the server block and replace the `ecu-shape` prefix with the checkout directory name. The PHP user needs to read `catalog/` and `vehicles.yaml` on disk.
 
 The part stem is the base name with a trailing run of 1 to 3 letters removed when those letters follow a digit. `4B0906018DC` is stem `4B0906018`, index `DC`. A name that ends in a digit is its own stem. A lookup matches the image, an image that starts with the query plus `-`, or every index of that stem.

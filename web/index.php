@@ -179,6 +179,14 @@ function common_version(string $version): bool
     return (bool) preg_match('/^0\d{3}$/', $version);
 }
 
+function family_label(string $family): string
+{
+    if (preg_match('/^M(3\.8|5\.9)(\d)$/', $family, $match)) {
+        return 'M' . $match[1] . '.' . $match[2] . ' (ident ' . $family . ')';
+    }
+    return $family;
+}
+
 function known_values(array $rows, string $col): array
 {
     $out = [];
@@ -584,7 +592,7 @@ code { font-size: 0.92em; }
 <?php else: ?>
 <?php
 $board = array_filter([
-    implode(', ', known_values(array_merge($flashHits, $kwpHits), 'family')),
+    implode(', ', array_map(family_label(...), known_values(array_merge($flashHits, $kwpHits), 'family'))),
     implode(', ', cpu_values($flashHits)),
     implode(', ', known_values($flashHits, 'flash_size')),
 ]);

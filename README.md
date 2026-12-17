@@ -50,9 +50,9 @@ The clock is part of the CPU name when one rate is named, as in `C167@24MHz`, `F
 
 C167 and F27x take the clock from ASC0. The pair is `MOV S0BG,#reload` (`e6 5a`) and, as the next instruction, `MOV S0CON,#ctrl` (`e6 d8`) with bit 15 set. Bit 13 is S0BRS. The baud is `fCPU / (16 * (2 + S0BRS) * (reload + 1))`. The two rates are 10416.7 and 125000. The clocks those rates name are 20, 24, 32, and 40 MHz, and both rates have to name the same one. A word with bit 15 clear is not a running generator.
 
-`87C196` takes the clock from the McMESS baud pair, present once. `07 80 5f 80` is 16 MHz. `05 80 47 80` is 12 MHz. The crystal is `f / (16 * (reload + 1))`, and the high bit of each word is not part of the reload.
+`87C196` takes the clock from the McMESS baud pair, present once. `07 80 5f 80` is 16 MHz. `05 80 47 80` is 12 MHz. The crystal is `f / (16 * (reload + 1))`, and the high bit of each word is not part of the reload. `8D0907558M-D01` is `87C196@16MHz`, token `400201`, 256KB (`07 80 5f 80` once). `8D0907558E-D03` is `87C196@12MHz`, token `400600`, 128KB (`05 80 47 80` once). They do not share a column. The third checksum hole ends at `0x1F00` plus the `ADD` immediate. `#0x120` runs through `0x201F`. `#0x100` stops at `0x2000` (`037906018H-V04`). That length is not a match field.
 
-ME7.1, ME7.2, ME7.4, ME7.5, and ME71 images in this corpus are C167. ME7.1.1 images are F27x. ME7.2 SYSCON (`E704/E304`) keeps those images in their own group. Do not split ME7.1 from ME7.5. Both are C167. ME7.8 is both: `0261206241` and `0261206579` are C167, and `0261208300` is F27x.
+ME7.1, ME7.2, ME7.4, ME7.5, and ME71 images in this corpus are C167. ME7.1.1 images are F27x. `4Z7907551S-0020` is `F27x@32MHz`: `BCLR P6.3` seven times, and no `BCLR P4.7`. `022906032EG-5626` is F27x at 32 MHz, `07K906032B-7615` at 40 MHz, and `07K906032AA-8837` names no single clock. ME7.2 SYSCON (`E704/E304`) keeps those images in their own group. Do not split ME7.1 from ME7.5. Both are C167. ME7.8 is both: `0261206241` and `0261206579` are C167, and `0261208300` is F27x.
 
 SYSCON is taken from the first 64 KB only.
 

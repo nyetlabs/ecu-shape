@@ -131,6 +131,11 @@
 # other -0xxx versions of that part.
 # Bosch 0261206042, sw 1037350228. 150 hp.
 4B0906018-0004: {engine: 1.8T, code: APU, vehicle: A4}
+# Bosch 0261206450, sw 1037352051. 150 hp. Cartelematics and AutoDTC
+# name A4 ANB for software 0002. EcuStock names A6 ANB. AutoDTC names
+# a manual gearbox. GOW lists Passat 1.8T 150 hp for this part and
+# names no code.
+4B0906018AL-0002: {engine: 1.8T, code: ANB, vehicle: "A4, A6", gearbox: manual}
 4B0906018P-0006: {engine: 1.8T, code: ATW, vehicle: "A4, Passat", gearbox: manual, market: NA}
 4B0906018Q-0008: {engine: 1.8T, code: ATW, vehicle: "A4, Passat", gearbox: automatic, market: NA}
 4B0906018R-0003: {engine: 1.8T, code: AWT, vehicle: "A4, A6", market: EU}
@@ -165,6 +170,9 @@
 # Bosch 0261208230, soft 1037368072. 0003 is the same code.
 8E0909518AK-0004: {engine: 1.8T, code: AVJ, vehicle: A4}
 8E0909518AS-0003: {engine: 1.8T, code: BEX, vehicle: A4}
+# Bosch 0261208512, sw 1037369017. 163 hp. EcuStock names A4 BFB.
+# Stefanel names BFB, 2004, 6-speed, software 369017. Not in the corpus.
+8E0909518BA-0001: {engine: 1.8T, code: BFB, vehicle: A4}
 # 190 hp.
 8N0906018AL-0007: {engine: 1.8T, code: AWP, vehicle: TT, gearbox: manual, market: NA}
 # 225 hp. 0003 is the same code.

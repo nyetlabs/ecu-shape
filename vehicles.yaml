@@ -80,15 +80,15 @@
 4Z7907551H-0002: {engine: 2.7T, code: ARE, vehicle: allroad, gearbox: automatic, market: EU}
 4Z7907551N-0003: {engine: 2.7T, code: BES, vehicle: allroad, market: EU}
 4Z7907551Q-0005: {engine: 2.7T, code: BES, vehicle: allroad, market: JP}
-4Z7907551R-0003: {engine: 2.7T, code: BEL, vehicle: "allroad, 04 A6", market: NA}
-4Z7907551S-0020: {engine: 2.7T, code: BEL, vehicle: "allroad, 04 A6", market: NA}
+4Z7907551R-0003: {engine: 2.7T, code: BEL, vehicle: "allroad, A6", market: NA}
+4Z7907551S-0020: {engine: 2.7T, code: BEL, vehicle: "allroad, A6", market: NA}
 4Z7907551T-0010: {engine: 2.7T, code: BEL, vehicle: allroad, market: NA}
 4Z7907551AA-0010: {engine: 2.7T, code: BEL, vehicle: allroad, market: NA}
 # No software version, and the part list names no vehicle: F is ARE, EU. P is BES, EU.
 
 # 1.8T codes named by an ETKA listing or by the ECU ident.
 # NefMoto topic 1619, and the BJ ident in topic 22383.
-06A906032BJ-0002: {engine: 1.8T, code: ARY, vehicle: "A3, Octavia"}
+06A906032BJ-0002: {engine: 1.8T, code: ARY, vehicle: A3}
 06A906032DL-0002: {engine: 1.8T, code: ARZ, vehicle: "Golf, Jetta"}
 06A906032T-0003: {engine: 1.8T, code: AUQ, vehicle: Leon}
 8E0906018B-0004: {engine: 1.8T, code: AVJ, vehicle: A4}
@@ -110,12 +110,12 @@
 4B0906018AR-0006: {engine: 1.8T, code: APU, vehicle: A6}
 07K906032BM-0711: {engine: "2.5", code: CBUA}
 06A906032BB-0004: {engine: 1.8T, code: AWD}
-06A906032AR-0005: {engine: 1.8T, code: ARZ, vehicle: "Golf GTI"}
+06A906032AR-0005: {engine: 1.8T, code: ARZ, vehicle: Golf}
 # Golf IV AUM. NefMoto topic 12776, software 0002.
-06A906032DR-0002: {engine: 1.8T, code: AUM, vehicle: "Golf GTI"}
+06A906032DR-0002: {engine: 1.8T, code: AUM, vehicle: Golf}
 # ETKA lists these as AUQ. SG is listed as both AUM and ARX.
 06A906032HP-0001: {engine: 1.8T, code: AUQ, vehicle: A3}
-06A906032MJ-0003: {engine: 1.8T, code: AUQ, vehicle: "A3, Leon"}
+06A906032MJ-0003: {engine: 1.8T, code: AUQ, vehicle: A3}
 06A906032SJ-0010: {engine: 1.8T, code: AUQ}
 # Leon 180hp AUQ. Going Slow lists 06A906032DE as that engine.
 06A906032DE-0001: {engine: 1.8T, code: AUQ, vehicle: Leon}
@@ -144,11 +144,11 @@
 4B0906018CM-0008: {engine: 1.8T, code: AWM, vehicle: Passat}
 # Bosch 0261207636, sw 1037362358.
 4B0906018DC-0001: {engine: 1.8T, code: AWT, vehicle: Passat, market: EU}
-4B0906018DH-0002: {engine: 1.8T, code: AWT, vehicle: "Passat, Superb", market: EU}
+4B0906018DH-0002: {engine: 1.8T, code: AWT, vehicle: Passat, market: EU}
 # 0060 is later software of this hardware, same code.
 4B0906018DQ-0010: {engine: 1.8T, code: AWM, vehicle: Passat, market: NA}
 # Bosch 0261207440, 180 hp. 0001 is sw 1037360646, same code.
-06A906032HN-0002: {engine: 1.8T, code: AUQ, vehicle: "Golf, TT, A3, Leon, Octavia", market: EU}
+06A906032HN-0002: {engine: 1.8T, code: AUQ, vehicle: "Golf, TT, A3", market: EU}
 06A906032HF-0006: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", gearbox: automatic}
 # 150 hp.
 06A906032HJ-0002: {engine: 1.8T, code: AUM, vehicle: Octavia}
@@ -193,13 +193,13 @@
 8D0907559-D03: {engine: 1.8T, code: AEB, vehicle: "A4, Passat", market: NA}
 # ETKA names AGU. NefMoto topic 16749 is a Golf GTI AGU with this part.
 # Bosch 0261206518. The ident says M3.83.
-06A906018CG-D02: {engine: 1.8T, code: AGU, vehicle: "Golf GTI"}
-06A906018CL-V02: {engine: 1.8T, code: AGU, vehicle: "Golf GTI"}
+06A906018CG-D02: {engine: 1.8T, code: AGU, vehicle: Golf}
+06A906018CL-V02: {engine: 1.8T, code: AGU, vehicle: Golf}
 # Golf and Bora 2.0 8V, Bosch 0261206324. No source names an engine code.
-06A906018EF-V04: {engine: "2.0", vehicle: "Golf, Bora"}
+06A906018EF-V04: {engine: "2.0", vehicle: Golf}
 # ETKA names APK. A listing names Golf and Bora. Bosch 0261206261.
-06A906018FK-V03: {engine: "2.0", code: APK, vehicle: "Golf, Bora"}
-06A906018FK-V04: {engine: "2.0", code: APK, vehicle: "Golf, Bora"}
+06A906018FK-V03: {engine: "2.0", code: APK, vehicle: Golf}
+06A906018FK-V04: {engine: "2.0", code: APK, vehicle: Golf}
 # ETKA names APK and no car. Bosch 0261207388.
 06A906018HS-V00: {engine: "2.0", code: APK}
 # Ross-Tech list: Golf AEG, LEV, with cruise. The update guide replaces
@@ -217,7 +217,7 @@
 
 # Configuration only. The source names 1.8T or the car, not an engine code.
 # GT-innovation tuner list, cartelematics, and the ETKA listing.
-8E0909559E-0004: {engine: "3.0", vehicle: "A6 allroad"}
+8E0909559E-0004: {engine: "3.0", vehicle: allroad}
 8L0906018Q-0001: {engine: 1.8T, vehicle: TT}
 8N0906018AG-0004: {engine: 1.8T, vehicle: S3}
 8N0906018AM-0001: {engine: 1.8T, vehicle: TT}

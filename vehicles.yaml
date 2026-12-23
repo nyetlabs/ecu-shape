@@ -61,11 +61,10 @@
 # No software version in the part list or corpus:
 # A is BCY, EU. E, DX, and DV are BCY, CA. G, CX, and EX are BRV, EU.
 
-4D0907558S-0006: {engine: "4.2", code: ART, vehicle: C5}
-4D0907559D-0002: {engine: "4.2", code: AQJ}
-4D0907559E-0002: {engine: 4.2T, code: BCY, vehicle: S6, year: 2001, gearbox: manual, market: EU}
-# Listings give no engine code.
-006410010A0-0000: {engine: "4.2", vehicle: "C8 Aileron", year: 2009-2017}
+4D0907558S-0006: {engine: "4.2", code: ART, vehicle: A6, year: 2000, gearbox: automatic, market: NAR}
+4D0907559D-0002: {engine: "4.2", code: AQJ, vehicle: S6, year: 1999-2001, gearbox: manual, market: EU}
+4D0907559E-0002: {engine: "4.2", code: ANK, vehicle: S6, year: 2001-2003, gearbox: manual, market: EU}
+006410010A0-0000: {engine: "4.2", code: BBK, vehicle: "Spyker C8", year: 2009-2017, gearbox: automatic}
 
 # allroad. s4wiki part list.
 4Z7907551-0002: {engine: 2.7T, code: APB, vehicle: allroad, year: 2001, gearbox: manual, market: NA}

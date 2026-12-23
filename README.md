@@ -16,7 +16,7 @@ ecushape/flash.py     bus setup, CPU, same-class rule
 ecushape/kwp.py       connect, kernel, session gates
 ecushape/corpus.py    corpus.tsv plus images/**/*.bin
 web/index.php         lookup page
-vehicles.yaml         engine code for each part
+vehicles.yaml         engine code and year for each part
 catalog/              generated dataset, gitignored
 Makefile              make catalog
 tests/                pytest
@@ -95,7 +95,7 @@ Table columns are only the board classes of the images that matched the query. A
 
 Rows are the stem plus one engine code. `1.8T AWT` is the configuration and the code. Indexes with no code share one blank row for that stem. A `-0xxx` suffix (`0001` through `0999`) stands for that part. Any other suffix is its own calibration and stays visible.
 
-`vehicles.yaml` is the vehicle list. One software version per part. A `-0xxx` row covers the other `-0xxx` versions of that base when they agree. A code is written only when a source names that one code. Two codes for one part, or a source that only names the car, stays blank.
+`vehicles.yaml` is the vehicle list. One software version per part. A `-0xxx` row covers the other `-0xxx` versions of that base when they agree. A code or a year is written only when a source names it. Two codes for one part, or a source that only names the car, stays blank.
 
 The page reads this file. `ECU_VEHICLES` replaces that path when it is set to a file. me7-logger `make -C publish` downloads this file from `master`.
 

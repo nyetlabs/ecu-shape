@@ -30,6 +30,7 @@ $labels = [
     'session_85_immo' => 'Session ' . $svc['programming'],
     'session_86_immo' => 'Session ' . $svc['development'],
     'eeprom_from_0x30' => 'EEPROM from 0x30',
+    'p0602' => 'P0602 / P1681',
     'bench_hang' => 'Bench hang',
     'provenance' => 'Provenance',
 ];
@@ -569,6 +570,7 @@ button { font: inherit; padding: 0.35rem 0.7rem; }
 a { color: #6cb4ff; }
 code { font-size: 0.92em; }
 .note, .miss, .engine { color: #aeaeb2; }
+.caution { margin: 0 0 1.2rem; }
 .flow { margin: 0.2rem 0 1.4rem; padding-left: 1.2rem; }
 .flow li { margin: 0.35rem 0; }
 .windows { overflow-wrap: anywhere; }
@@ -608,6 +610,18 @@ $engines = engine_labels($hitImages, $vehicles);
 <?php if ($engines !== []): ?>
 <p class="engines"><?= h(implode(', ', $engines)) ?></p>
 <?php endif; ?>
+<?php
+$p0602Images = [];
+foreach ($kwpHits as $row) {
+    if (($row['p0602'] ?? '') === 'yes') {
+        $p0602Images[] = $row['image'];
+    }
+}
+$p0602Note = 'https://github.com/NefMoto/NefMotoOpenSource/blob/master/docs/P1681-P0602.md';
+?>
+<?php if ($p0602Images !== []): ?>
+<p class="caution"><strong>This software stores P0602 / P1681 after an unfinished flash read or write. Be careful reading or writing <?= h(implode(', ', $p0602Images)) ?>.</strong> <?= ext_link($p0602Note, 'P1681 and P0602') ?></p>
+<?php endif; ?>
 <h2>Shape</h2>
 <?php if ($shapes === []): ?>
 <p class="miss">No KWP shape row for <?= h($pn) ?>.</p>
@@ -620,7 +634,7 @@ foreach (array_keys($labels) as $col) {
     if (!isset($sig[$col])) {
         continue;
     }
-    if (in_array($col, ['connect', 'provenance'], true) || ($sig[$col] !== '' && $sig[$col] !== 'unknown')) {
+    if (in_array($col, ['connect', 'provenance', 'p0602'], true) || ($sig[$col] !== '' && $sig[$col] !== 'unknown')) {
         $shown[] = $col;
     }
 }
@@ -664,7 +678,7 @@ foreach ($shown as $col):
         continue;
     }
     ?>
-<dt><?= h($labels[$col]) ?></dt><dd><?= h($sig[$col]) ?></dd>
+<dt><?= h($labels[$col]) ?></dt><dd><?= $col === 'p0602' && $sig[$col] === 'yes' ? '<strong>' . h($sig[$col]) . '</strong>' : h($sig[$col]) ?></dd>
 <?php endforeach; ?>
 </div>
 <?= shape_flow($sig, $brief, $labels) ?>

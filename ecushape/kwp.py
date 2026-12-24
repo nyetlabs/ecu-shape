@@ -9,6 +9,9 @@ handlers, so those columns stay unknown.
 Two bench overlays are applied by image, not by family. 8D0907558M-D01 is
 the programming-wake path. Other M5.92 files stay on the scanner result.
 One image hangs on checksum silence before erase.
+
+p0602 is yes when the flash image has the programming-flag fault test.
+Family does not select that column. A no means this store was not found.
 """
 
 from __future__ import annotations
@@ -31,6 +34,15 @@ HANG_CHECKSUM_BEFORE_ERASE = "022906032EG-5626"
 # image. The family string M5.92 does not select that row.
 FIRST_WAKE_IMAGE = "8D0907558M-D01"
 
+# Prefix of the programming-flag fault test, then the fault and clear stores.
+# R4 is the published signature. R12 is 07K906032B-7615.
+_P0602_PREFIX = bytes.fromhex("db0028028400")
+_P0602_STORES = (
+    (bytes.fromhex("e6f4f0a5"), bytes.fromhex("e6f40f5a")),
+    (bytes.fromhex("e6fcf0a5"), bytes.fromhex("e6fc0f5a")),
+)
+_P0602_SPAN = 64
+
 HEADER = (
     "image",
     "family",
@@ -52,9 +64,23 @@ HEADER = (
     "session_85_immo",
     "session_86_immo",
     "eeprom_from_0x30",
+    "p0602",
     "bench_hang",
     "provenance",
 )
+
+
+def p0602(data: bytes) -> str:
+    """yes when the programming-flag fault test stores 0xA5F0 and 0x5A0F."""
+    start = 0
+    while True:
+        i = data.find(_P0602_PREFIX, start)
+        if i < 0:
+            return "no"
+        start = i + 1
+        window = data[i:i + _P0602_SPAN]
+        if any(fault in window and clear in window for fault, clear in _P0602_STORES):
+            return "yes"
 
 
 def connect(data: bytes) -> str:
@@ -200,6 +226,7 @@ def internal_connect(path: Path) -> dict[str, str] | None:
         "session_85_immo": "unknown",
         "session_86_immo": "unknown",
         "eeprom_from_0x30": "unknown",
+        "p0602": "no",
         "bench_hang": "unknown",
         "provenance": "on-chip",
     }
@@ -314,6 +341,7 @@ def first_wake_row() -> dict[str, str]:
         "session_85_immo": "absent",
         "session_86_immo": "absent",
         "eeprom_from_0x30": "absent",
+        "p0602": "no",
         "bench_hang": "unknown",
         "provenance": "bench",
     }
@@ -338,8 +366,10 @@ def catalog_rows(corpus: Path) -> list[tuple[str, ...]]:
         if image.count("-") != 1:
             continue
         data = path.read_bytes()
+        flag = p0602(data)
         overlay = first_wake_row() if image == FIRST_WAKE_IMAGE else internal_connect(path.with_name(image + "-018000.bin"))
         if overlay:
+            overlay["p0602"] = flag
             rows.append(apply_known_hang(image, as_row(image, family, overlay)))
             continue
         kind = connect(data)
@@ -358,6 +388,7 @@ def catalog_rows(corpus: Path) -> list[tuple[str, ...]]:
             "unknown",
             "unknown",
             *immo,
+            flag,
             "unknown",
             "image",
         )))

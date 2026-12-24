@@ -5,7 +5,7 @@ Hardware cross-flash classes and KWP connect shapes for a local ECU corpus. This
 `make catalog` reads a corpus and writes two TSV files under `catalog/`. That directory is gitignored. The corpus is not copied into the checkout.
 
 - `flash-shape` records the external bus setup, the CPU, and a boot-block hash.
-- `kwp-shape` records how an image answers a KWP connect attempt. The flasher does not read this catalog.
+- `kwp-shape` records how an image answers a KWP connect attempt, and whether that image stores `P0602` / `P1681`. The flasher does not read this catalog.
 
 `web/index.php` reads both files on every request and groups part numbers that can cross-flash.
 
@@ -67,6 +67,8 @@ The 5-baud table for the external-EPROM 07K images is the on-chip file at CPU `0
 
 EEPROM and immobilizer compatibility is not a class yet.
 
+`p0602` is per image. Family does not select it. The column is `yes` when the flash file has the programming-flag fault test: prefix `DB 00 28 02 84 00`, then both stores `0xA5F0` and `0x5A0F` within 64 bytes. Most of those images use the R4 form. `07K906032B-7615` uses the R12 form. A `no` means this store was not found. The scan cannot see whether a live ECU currently has the EEPROM flag set. Software with this path stores `P0602` (customer) / `P1681` (CARB) after a key cycle when that flag is set. An unfinished KWP read or write can leave the flag set. `p0602` is not a cross-flash match field.
+
 ## CPUs
 
 The class is not the ordering code. These are the exact parts named so far.
@@ -85,7 +87,7 @@ Open `http://127.0.0.1:8765/?pn=4B0906018DH` or `?pn=4B0906018`. The server read
 
 A lookup leads with the ME version, the CPU (`F27x@40MHz`, `C167@24MHz`, or `87C196@16MHz`, bare when the clock is not named), and the flash size of the images that matched. The engine configuration and code are the next line, such as `2.7T APB`. The CPU is the image signal. The family string is not a CPU.
 
-The shape block names upload (0x35), programming (0x85), development (0x86), and checksum (0xC5), and shows which tool sends each step.
+The shape block names upload (0x35), programming (0x85), development (0x86), and checksum (0xC5), and shows which tool sends each step. When a matched image is `p0602` `yes`, the page prints a bold caution naming that software, and the shape fact is bold. A stem lookup that mixes `yes` and `no` names only the `yes` images.
 
 Deploy is a checkout of this repo next to `ecu-corpus`, then `make catalog`. The root `.htaccess` answers the checkout URL and `web/` with `web/index.php` and forbids the rest. `web/.htaccess` is the same lock when the document root is `web/` itself. Apache needs `AllowOverride All` (or at least `FileInfo AuthConfig`) and `mod_rewrite`. Nginx does not read `.htaccess`. Include `nginx.conf` in the server block and replace the `ecu-shape` prefix with the checkout directory name. The PHP user needs to read `catalog/` and `vehicles.yaml` on disk.
 
@@ -95,7 +97,7 @@ Table columns are only the board classes of the images that matched the query. A
 
 Rows are the stem plus one engine code. `1.8T AWT` is the configuration and the code. Indexes with no code share one blank row for that stem. A `-0xxx` suffix (`0001` through `0999`) stands for that part. Any other suffix is its own calibration and stays visible.
 
-`vehicles.yaml` is the vehicle list. One software version per part. A `-0xxx` row covers the other `-0xxx` versions of that base when they agree. A code or a year is written only when a source names it. Two codes for one part, or a source that only names the car, stays blank.
+`vehicles.yaml` is the vehicle list. One software version per part. A `-0xxx` row covers the other `-0xxx` versions of that base when they agree. A code or a year is written only when a source names it. When a part lists more than one code, one code is written: the one that looks most common, or the one already used by other rows. A source that only names the car leaves the code blank. Vehicle is the main model.
 
 The page reads this file. `ECU_VEHICLES` replaces that path when it is set to a file. me7-logger `make -C publish` downloads this file from `master`.
 

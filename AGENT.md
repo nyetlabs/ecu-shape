@@ -36,7 +36,7 @@ SYSCON is read from the first 64 KB. The pair is `JNB SYSCON.10` and two immedia
 
 ## Page
 
-A lookup leads with ME version, CPU (`F27x@40MHz`, `C167@24MHz`, or `87C196@16MHz`, bare when the clock is not named), and flash size for the images that matched. The next line is the engine configuration and code. The family string is not a CPU.
+A lookup leads with ME version, CPU (`F27x@40MHz`, `C167@24MHz`, or `87C196@16MHz`, bare when the clock is not named), and flash size for the images that matched. The next line is the engine configuration and code. The family string is not a CPU. When a matched image is `p0602` `yes`, the page prints a bold caution naming that software, and the shape fact is bold. A mixed stem names only the `yes` images.
 
 The shape block names upload (0x35), programming (0x85), development (0x86), and checksum (0xC5), and shows which tool sends each step.
 
@@ -49,5 +49,7 @@ A version matching `^0\d{3}$` stands for that part. Any other suffix is its own 
 ## KWP
 
 `ecushape/kwp.py` states which session columns stay unknown and which two images are bench overlays. Do not add an overlay image without a capture. The family string does not select an overlay.
+
+`p0602` is per image. Family does not select it. Scan the external flash file, including first-wake and on-chip overlay rows. The column is `yes` when prefix `DB 00 28 02 84 00` is followed within 64 bytes by both stores `0xA5F0` and `0x5A0F`. Most hits are the R4 form. `07K906032B-7615` is the R12 form. A `no` means this store was not found. Do not treat family as the class. Do not patch `2D` to `0D`. `p0602` is not a cross-flash match field.
 
 `kwp-shape` reads `PART-VERSION-018000.bin` for the external-EPROM 07K images. The row is slow `0x01`, keys `EF` `8F`. The dumps are `07K906032AA-8837`, `07K906032AA-9792`, `07K906032BQ-1864`, and `07K906032CM-4585`. The 32 KB file at `0x000000` has no row. The on-chip compares of `0x81`, `0x85`, and `0x86` are on RL4, and the `0x86` branch is at displacement `0x18`, so `kernel_lists_86` stays `no`. Kernel upload and kernel `0xC5` stay `compare`. `07K906032B-7615` is `direct` from the external image and also has a `0x33` row, keys `E9` `8F`, which the classifier does not record. `07K906032BM-0711` has no row and no on-chip dump, so connect stays `none`.

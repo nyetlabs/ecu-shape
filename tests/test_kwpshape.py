@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from ecushape.kwp import FIRST_WAKE_IMAGE, catalog_rows, connect, immo_columns
+from ecushape.corpus import default_corpus
+from ecushape.kwp import FIRST_WAKE_IMAGE, HEADER, catalog_rows, connect, immo_columns, p0602
 
 
 def example_corpus() -> Path | None:
@@ -31,6 +32,49 @@ EXAMPLE_SHAPES = {
     "8D0907558M-D01": ("M5.92", "first-wake", "absent", "absent", "unknown", "bench"),
 }
 
+# One result per corpus image. Family is not the class.
+P0602_YES = frozenset({
+    "006410010A0-0000",
+    "06A906032NL-0003",
+    "06A906032SK-0030",
+    "06A906032SL-0030",
+    "07K906032B-7615",
+    "4B0906018DQ-0010",
+    "4B0906018DQ-0060",
+    "4E0910559E-0040",
+    "4Z7907551AA-0010",
+    "4Z7907551S-0020",
+    "4Z7907551T-0010",
+    "8E0909518AK-0003",
+    "8E0909518AK-0004",
+    "8E0909518AQ-0010",
+    "8E0909518AS-0003",
+    "8E0909518BA-0001",
+    "8E0910560G-0010",
+    "8N0906018CJ-0001",
+})
+
+_P0602_PREFIX = bytes.fromhex("db0028028400")
+_P0602_R4 = bytes.fromhex("e6f4f0a5") + bytes.fromhex("e6f40f5a")
+_P0602_R12 = bytes.fromhex("e6fcf0a5") + bytes.fromhex("e6fc0f5a")
+
+
+def corpus_dir() -> Path | None:
+    env = os.environ.get("ECU_CORPUS")
+    path = Path(env) if env else default_corpus()
+    if (path / "corpus.tsv").is_file() and (path / "images").is_dir():
+        return path
+    return None
+
+
+def corpus_images(corpus: Path) -> list[str]:
+    names = []
+    for line in (corpus / "corpus.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        name = line.split("\t", 1)[0]
+        if name:
+            names.append(name)
+    return names
+
 
 def record(addr: int, keys: str, flag: int = 0) -> bytes:
     rec = bytearray(0x1E)
@@ -53,6 +97,37 @@ def test_connect_handoff_and_direct():
 
 def test_immo_columns_unknown_without_dispatcher():
     assert immo_columns(b"\x00" * 64) == ("unknown", "unknown", "unknown", "unknown")
+
+
+def test_p0602_r4_store():
+    assert p0602(_P0602_PREFIX + b"\x00" * 8 + _P0602_R4) == "yes"
+
+
+def test_p0602_r12_store():
+    assert p0602(_P0602_PREFIX + b"\x00" * 8 + _P0602_R12) == "yes"
+
+
+def test_p0602_prefix_without_stores():
+    assert p0602(_P0602_PREFIX + b"\x00" * 32) == "no"
+
+
+def test_p0602_stores_without_prefix():
+    assert p0602(_P0602_R4 + _P0602_R12) == "no"
+
+
+def test_p0602_each_corpus_image():
+    corpus = corpus_dir()
+    if corpus is None:
+        pytest.skip("ecu corpus is not checked out")
+    rows = {row[0]: row for row in catalog_rows(corpus)}
+    names = corpus_images(corpus)
+    missing = sorted(P0602_YES - set(names))
+    assert missing == []
+    flag_at = HEADER.index("p0602")
+    for name in names:
+        assert name in rows, name
+        want = "yes" if name in P0602_YES else "no"
+        assert rows[name][flag_at] == want, name
 
 
 def test_m592_family_is_not_the_bench_overlay(tmp_path):
@@ -79,5 +154,5 @@ def test_example_corpus():
     rows = catalog_rows(example)
     assert [row[0] for row in rows] == sorted(EXAMPLE_SHAPES)
     for row in rows:
-        got = (row[1], row[2], row[17], row[18], row[20], row[21])
+        got = (row[1], row[2], row[17], row[18], row[HEADER.index("bench_hang")], row[HEADER.index("provenance")])
         assert got == EXAMPLE_SHAPES[row[0]]

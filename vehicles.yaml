@@ -1,7 +1,10 @@
 # Engine code, configuration, and year, one software version per part number.
 # A -0xxx version is the common software for that part, so it covers the
 # other -0xxx versions. Any other suffix is its own calibration. A code or
-# a year is recorded only when a source names it. This file is the list.
+# a year is recorded only when a source names it. When a part lists more
+# than one engine code, one code is recorded: the one that looks most
+# common, or the one already used by other rows. Vehicle is the main model.
+# This file is the list.
 # https://files.s4wiki.com/stock/part-numbers.txt
 # https://nefariousmotorsports.com/forum/index.php?topic=1619.0
 # https://nefariousmotorsports.com/forum/index.php?topic=22383.0
@@ -38,10 +41,13 @@
 4B0907551L-0004: {engine: 2.7T, code: APB, vehicle: A6, year: 2001, gearbox: automatic, market: NA}
 4B0907551AA-0001: {engine: 2.7T, code: APB, vehicle: A6, year: 2001, gearbox: manual, market: NA}
 4B0907551AL-0001: {engine: 2.7T, code: APB, vehicle: A6, year: 2002, gearbox: automatic, market: NA}
-4B0907551D-0002: {engine: 2.7T, code: AJK, vehicle: A6, market: EU}
-4B0907551E-0002: {engine: 2.7T, code: AJK, vehicle: A6, market: EU}
+# pkw-forum and NefMoto topic 18886 name D as the no-ESP manual AJK box.
+4B0907551D-0002: {engine: 2.7T, code: AJK, vehicle: A6, gearbox: manual, market: EU}
+# NefMoto topics 19097 and 7811 name E as the AJK Tiptronic box.
+4B0907551E-0002: {engine: 2.7T, code: AJK, vehicle: A6, gearbox: automatic, market: EU}
 4B0907551F-0001: {engine: 2.7T, code: AJK, vehicle: A6, gearbox: manual, market: EU}
-4B0907551G-0002: {engine: 2.7T, code: AJK, vehicle: A6, year: 2002-2004, market: EU}
+# NefMoto topic 18887 names a 2001 AJK Tiptronic G-box.
+4B0907551G-0002: {engine: 2.7T, code: AJK, vehicle: A6, year: 2001, gearbox: automatic, market: EU}
 4B0907551R-0001: {engine: 2.7T, code: AZA, vehicle: A6, gearbox: automatic, market: EU}
 4B0907551S-0001: {engine: 2.7T, code: AZA, vehicle: A6, year: 2001, market: EU}
 4B0907551T-0001: {engine: 2.7T, code: APB, vehicle: A6, year: 2001, gearbox: automatic, market: NA}
@@ -92,21 +98,28 @@
 8E0906018B-0004: {engine: 1.8T, code: AVJ, vehicle: A4, year: 2002}
 8L0906018M-0002: {engine: 1.8T, code: APX, vehicle: TT, year: 2001-2004}
 8N0906018H-0004: {engine: 1.8T, code: BAM, vehicle: TT, year: 2000-2003}
-8N0906018J-0003: {engine: 1.8T, code: AMK, vehicle: S3}
+# NefMoto topic 1619 names A3 AMK 2001.
+8N0906018J-0003: {engine: 1.8T, code: AMK, vehicle: S3, year: 2001}
 8N0906018Q-0004: {engine: 1.8T, code: APP, vehicle: TT, year: 2000-2004}
 
 # Sharan, Alhambra, and Galaxy 6-speed. sgaf, engine AYL. -0003 is the
 # common software for CT.
 022906032CT-0003: {engine: "2.8", code: AYL, vehicle: "Sharan, Alhambra, Galaxy", year: 2003+, gearbox: manual}
-022906032DF-0003: {engine: "3.2", code: BAA}
+# OEM listings name BDL and AYL. AYL matches CT and the corpus ident
+# 6428.M1. BAA belongs to 022906032BF. oemwolf names Sharan.
+022906032DF-0003: {engine: "2.8", code: AYL, vehicle: Sharan}
 # This version only. TunerPad names 022906032E V007 as Golf 2.8 V6 204hp.
 # E also exists as 0008.
 022906032E-V007: {engine: "2.8", code: AUE, vehicle: Golf, gearbox: manual, market: EU}
 
 4B0906018CG-0002: {engine: 1.8T, code: AWT, vehicle: A6}
-4B0906018DA-0006: {engine: 1.8T, code: AWM}
+# NHTSA groups DA with ATW, AUG, and AWM. AWM is already on this row.
+# The update guide names 2000-2005 B5 Passat.
+4B0906018DA-0006: {engine: 1.8T, code: AWM, vehicle: Passat, year: 2000-2005, market: NA}
 4B0906018AR-0006: {engine: 1.8T, code: APU, vehicle: A6}
-07K906032BM-0711: {engine: "2.5", code: CBUA}
+# LLLParts names CCCA. EcuStock names CBUA. CBUA is already on this row.
+# Swan Auto names 2008 Jetta. LLLParts names 6-speed automatic.
+07K906032BM-0711: {engine: "2.5", code: CBUA, vehicle: Jetta, year: 2008, gearbox: automatic, market: NA}
 06A906032BB-0004: {engine: 1.8T, code: AWD}
 06A906032AR-0005: {engine: 1.8T, code: ARZ, vehicle: Golf}
 # Golf IV AUM. NefMoto topic 12776, software 0002.
@@ -114,14 +127,17 @@
 # ETKA lists these as AUQ. SG is listed as both AUM and ARX.
 06A906032HP-0001: {engine: 1.8T, code: AUQ, vehicle: A3}
 06A906032MJ-0003: {engine: 1.8T, code: AUQ, vehicle: A3}
-06A906032SJ-0010: {engine: 1.8T, code: AUQ}
+# TunerPad and YAS name Leon AUQ.
+06A906032SJ-0010: {engine: 1.8T, code: AUQ, vehicle: Leon}
 # Leon 180hp AUQ. Going Slow lists 06A906032DE as that engine.
 06A906032DE-0001: {engine: 1.8T, code: AUQ, vehicle: Leon}
 # 2000 Golf and Jetta AWD. NefMoto topic 1511.
 06A906032CL-V003: {engine: 1.8T, code: AWD, vehicle: "Golf, Jetta", year: 2000}
 # 2002 Golf and Jetta AWP, with HS, LP, LQ, and NL. NefMoto topic 1511.
-06A906032SK-0030: {engine: 1.8T, code: AWP, year: 2002+}
-06A906032SL-0030: {engine: 1.8T, code: AWP, year: 2002+}
+# NHTSA replaces HS and LP with SK, and HF with SL. LLLParts lists SL as
+# 5-speed automatic+AWP. HS is the manual AWP row.
+06A906032SK-0030: {engine: 1.8T, code: AWP, vehicle: Golf, year: 2002+, gearbox: manual, market: NA}
+06A906032SL-0030: {engine: 1.8T, code: AWP, vehicle: Golf, year: 2002+, gearbox: automatic, market: NA}
 06A906032FC-0001: {engine: 1.8T, code: AUM, vehicle: A3, year: 2001-2002}
 06A906032TL-0040: {engine: 1.8T, code: BJX, vehicle: "Polo GTI"}
 
@@ -145,11 +161,11 @@
 4B0906018DH-0002: {engine: 1.8T, code: AWT, vehicle: Passat, year: 2003-2005, market: EU}
 # 0060 is later software of this hardware, same code.
 4B0906018DQ-0010: {engine: 1.8T, code: AWM, vehicle: Passat, year: 2003-2005, market: NA}
+06A906032HF-0006: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", year: 2002+, gearbox: automatic, market: NA}
 # Bosch 0261207440, 180 hp. 0001 is sw 1037360646, same code.
-06A906032HN-0002: {engine: 1.8T, code: AUQ, vehicle: "Golf, TT, A3", year: 2002, market: EU}
-06A906032HF-0006: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", year: 2002+, gearbox: automatic}
+06A906032HN-0002: {engine: 1.8T, code: AUQ, vehicle: "Golf, A3", year: 2002, market: EU, gearbox: manual}
 # 150 hp.
-06A906032HJ-0002: {engine: 1.8T, code: AUM, vehicle: Octavia, year: 2001-2006}
+06A906032HJ-0002: {engine: 1.8T, code: AUM, vehicle: "Golf, A3", year: 2001-2006, market: EU, gearbox: manual}
 06A906032HS-0008: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", year: 2002+, gearbox: manual}
 06A906032LP-0005: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", year: 2002+}
 06A906032LQ-0007: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", year: 2002+, gearbox: automatic}
@@ -193,41 +209,55 @@
 # Bosch 0261206518. The ident says M3.83.
 06A906018CG-D02: {engine: 1.8T, code: AGU, vehicle: Golf}
 06A906018CL-V02: {engine: 1.8T, code: AGU, vehicle: Golf}
-# Golf and Bora 2.0 8V, Bosch 0261206324. No source names an engine code.
-06A906018EF-V04: {engine: "2.0", vehicle: Golf}
+# ecooparts names a 1999 Golf IV APK donor. ECU Connection also names APK.
+06A906018EF-V04: {engine: "2.0", code: APK, vehicle: Golf, year: 1999}
 # ETKA names APK. A listing names Golf and Bora. Bosch 0261206261.
 06A906018FK-V03: {engine: "2.0", code: APK, vehicle: Golf}
 06A906018FK-V04: {engine: "2.0", code: APK, vehicle: Golf}
-# ETKA names APK and no car. Bosch 0261207388.
-06A906018HS-V00: {engine: "2.0", code: APK}
+# ETKA names APK. OEM diagrams list HS on the Golf catalog, Disc. BR, MEX.
+06A906018HS-V00: {engine: "2.0", code: APK, vehicle: Golf}
 # Ross-Tech list: Golf AEG, LEV, with cruise. The update guide replaces
 # 06A906018ES with this part for the 1999-2001 2.0 AEG campaign.
 06A906018JJ-V01: {engine: "2.0", code: AEG, vehicle: Golf, year: 1999-2001, market: NA}
 # ETKA names Tier 1 AEG. The same list calls it a Golf with cruise. The
 # update guide replaces 06A906018FA with this part.
 06A906018JL-V01: {engine: "2.0", code: AEG, vehicle: Golf, year: 1999-2001, market: NA}
-# Golf Cabrio 2.0, Bosch 0261206760. Parts lists name more than one code.
-037906018D-V03: {engine: "2.0", vehicle: "Golf Cabrio"}
-# 2001 Cabrio 2.0, Bosch 0261207047. No source names a code.
-037906018E-V02: {engine: "2.0", vehicle: Cabrio, year: 2001}
+# Golf Cabrio 2.0, Bosch 0261206760. Parts lists name ABA, AGG, AKR, ATU,
+# AWF, AWG. ABA is already on 037906018H. Snap-on names ABA for 2000-01
+# Cabriolet.
+037906018D-V03: {engine: "2.0", code: ABA, vehicle: "Golf Cabrio"}
+# 2001 Cabrio 2.0, Bosch 0261207047. Snap-on names ABA. ePartsLand names
+# a 2001 Cabrio automatic donor.
+037906018E-V02: {engine: "2.0", code: ABA, vehicle: Cabrio, year: 2001, gearbox: automatic}
 # Update guide: 2002 Cabrio 2.0 ABA, this part, later software V06.
 037906018H-V04: {engine: "2.0", code: ABA, vehicle: Cabrio, year: 2002}
 
-# Configuration only. The source names 1.8T or the car, not an engine code.
-# GT-innovation tuner list, cartelematics, and the ETKA listing.
-8E0909559E-0004: {engine: "3.0", vehicle: allroad}
-8L0906018Q-0001: {engine: 1.8T, vehicle: TT, year: 2002}
-8N0906018AG-0004: {engine: 1.8T, vehicle: S3, year: 2002}
-8N0906018AM-0001: {engine: 1.8T, vehicle: TT}
+# Remaining 1.8T and 3.0 rows. Dual-code parts take one code.
+# Wolf names 2003 A4 AVK. Cartelematics names Allroad 0004. Vehicle stays
+# allroad.
+8E0909559E-0004: {engine: "3.0", code: AVK, vehicle: allroad, year: 2003, market: NA}
+# NefMoto 1619 lists AUQ and ARY. AUQ is already on many rows.
+8L0906018Q-0001: {engine: 1.8T, code: AUQ, vehicle: TT, year: 2002}
+# filemotorsport names S3 AMK 210hp.
+8N0906018AG-0004: {engine: 1.8T, code: AMK, vehicle: S3, year: 2002}
+# NefMoto 1619 lists AUG and ARY. ARY is already used; AUG is not.
+8N0906018AM-0001: {engine: 1.8T, code: ARY, vehicle: TT}
 8N0906018AN-0004: {engine: 1.8T, code: AMU, vehicle: TT}
 8N0906018AP-0001: {engine: 1.8T, code: AUM, vehicle: TT, year: 2004-2005}
-8N0906018CH-0005: {engine: 1.8T, code: AUM, year: 2002}
-8N0906018AQ-0002: {engine: 1.8T, vehicle: TT}
-8N0906018BC-0002: {engine: 1.8T, vehicle: "S3, TT"}
+# Stefanel, filemotorsport, and TunerPad name S3 AMK.
+8N0906018CH-0005: {engine: 1.8T, code: AMK, vehicle: S3, year: 2002}
+# NefMoto 1619 lists AUQ and ARY. auto-remap names AUQ for AQ 0002.
+8N0906018AQ-0002: {engine: 1.8T, code: AUQ, vehicle: TT}
+# Search results mention AUQ and ARY. AUQ matches the other TT 180 hp rows.
+8N0906018BC-0002: {engine: 1.8T, code: AUQ, vehicle: "S3, TT"}
 8N0906018BD-0002: {engine: 1.8T, code: AWP, vehicle: TT, year: 2003+}
-8N0906018BJ-0001: {engine: 1.8T, code: BAM}
+# Stefanel names S3 BAM.
+8N0906018BJ-0001: {engine: 1.8T, code: BAM, vehicle: S3}
 8N0906018CG-0005: {engine: 1.8T, code: BAM, vehicle: TT}
-8N0906018BH-0001: {engine: 1.8T, vehicle: S3, year: 2002}
-8N0906018BP-0002: {engine: 1.8T, vehicle: S3}
-8N0906018BR-0001: {engine: 1.8T, vehicle: TT, year: 2002-2003}
-8N0906018CA-0010: {engine: 1.8T, vehicle: TT, year: 2003}
+# Stefanel names BAM.
+8N0906018BH-0001: {engine: 1.8T, code: BAM, vehicle: S3, year: 2002}
+8N0906018BP-0002: {engine: 1.8T, code: BAM, vehicle: S3}
+# EcuStock names AUQ.
+8N0906018BR-0001: {engine: 1.8T, code: AUQ, vehicle: TT, year: 2002-2003}
+# EcuStock and AutoDTC name BFV 240 hp. The corpus ident date is 270105.
+8N0906018CA-0010: {engine: 1.8T, code: BFV, vehicle: TT, year: 2003}

@@ -5,9 +5,14 @@
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 ECU_CORPUS ?= $(abspath $(ROOT)/../ecu-corpus)
 
-.PHONY: catalog
+.PHONY: all test catalog
 
-catalog:
+all: catalog
+
+test:
+	@yq . vehicles.yaml > /dev/null
+
+catalog: test
 	@test -f "$(ECU_CORPUS)/corpus.tsv" && test -d "$(ECU_CORPUS)/images" || { echo "$(ECU_CORPUS) needs corpus.tsv and images/" >&2; exit 1; }
 	mkdir -p catalog
 	python3 -m ecushape.flash "$(ECU_CORPUS)" -o catalog/flash-shape-catalog.tsv

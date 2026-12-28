@@ -191,6 +191,9 @@
 06A906032LQ-0007: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", year: 2002+, gearbox: automatic}
 06A906032NL-0003: {engine: 1.8T, code: AWP, vehicle: "Golf, Jetta", year: 2002+, gearbox: automatic}
 06A906032S-0004: {engine: 1.8T, code: APH, vehicle: Beetle, year: 1999-2000, gearbox: automatic}
+# 3996 is its own calibration. oemdiagrams names New Beetle AWU, 2002-2005.
+# The ident is "1.8l 5VT NB MT". oemwolf names FT 2002-2005.
+06A906032FT-3996: {engine: 1.8T, code: AWU, vehicle: Beetle, year: 2002-2005, gearbox: manual}
 # 2.5 NA R5, 110 kW, 6-speed automatic. US New Beetle and convertible.
 # BPR is SULEV. BPS is Tier 2. 8837, 9792, and 1864 are separate calibrations.
 07K906032B-7615: {engine: "2.5", code: BPS, vehicle: Beetle, year: 2006-2007, gearbox: automatic, market: NA}

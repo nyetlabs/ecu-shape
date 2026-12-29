@@ -109,6 +109,9 @@
 # NefMoto topic 1619 names A3 AMK 2001.
 8N0906018J-0003: {engine: 1.8T, code: AMK, vehicle: S3, year: 2001}
 8N0906018Q-0004: {engine: 1.8T, code: APP, vehicle: TT, year: 2000-2004}
+# NefMoto 1619 and oemwolf name US TT quattro ATC, 180 hp. Bosch 0261206582.
+# ATC quattro is 2000 only. oemwolf's 1999-2002 is the catalog span.
+8N0906018S-0003: {engine: 1.8T, code: ATC, vehicle: TT, year: 2000, market: NA}
 
 # Sharan, Alhambra, and Galaxy 6-speed. sgaf, engine AYL. -0003 is the
 # common software for CT.

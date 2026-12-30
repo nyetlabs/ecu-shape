@@ -364,14 +364,19 @@
 # comes from the VIN stored in the image, and the code is the one the
 # Porsche parts catalog gives that model and year.
 # The 1999 e-gas Carrera 4 is M96.02. 2000-2001 is M96.04.
+# 67303621 is a Carrera 4. Its VIN is a 1999 cabriolet; the catalog
+# lists that serial range for both cabriolet 2 and cabriolet 4. A
+# WinOLS project labels it 996 C4, manual; the header year is 1998
+# and the import path says 1999.
 0261204790-61103602: {engine: "3.4", code: M96.02, vehicle: "996", year: 1999}
 0261204790-67303612: {engine: "3.4", code: M96.02, vehicle: "996", year: 1999}
-0261204790-67303621: {engine: "3.4", code: M96.02, vehicle: "996", year: 1999}
+0261204790-67303621: {engine: "3.4", code: M96.02, vehicle: "996 Carrera 4", year: 1999, gearbox: manual}
 0261204790-67303625: {engine: "3.4", code: M96.04, vehicle: "996", year: 2001}
-# NefMoto topic 12651 names 996 3.4. The image has no VIN. Its software is
-# dated January 2000, when M96.04 was the only 3.4 code.
-0261204790-74003603: {engine: "3.4", code: M96.04, vehicle: "996"}
+# NefMoto topic 12651 names 996 3.4. NHTSA decodes the VIN as a 2001
+# Carrera coupe. The catalog lists that serial range as coupe 2/4.
+0261204790-74003603: {engine: "3.4", code: M96.04, vehicle: "996", year: 2001, market: NA}
 0261204790-64503414: {engine: "2.7", code: M96.22, vehicle: Boxster, year: 2000, market: NA}
+# The VIN serial is in the catalog's 2001 rest-of-world Boxster S range.
 0261204790-91003718: {engine: "3.2", code: M96.21, vehicle: "Boxster S", year: 2001}
 # The WinOLS project header names 996 Turbo.
 0261206241-6500MK3M: {engine: 3.6T, code: M96.70, vehicle: "996 Turbo"}

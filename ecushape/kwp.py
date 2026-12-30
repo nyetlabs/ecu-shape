@@ -83,24 +83,30 @@ def p0602(data: bytes) -> str:
             return "yes"
 
 
-def connect(data: bytes) -> str:
+def _slow_header(data: bytes, i: int) -> bool:
+    if i + 7 > len(data):
+        return False
+    if data[i + 1] != 0x55 or data[i] not in (0x01, 0x11, 0x33, 0xFE):
+        return False
+    if data[i + 4] != ((~data[i + 3]) & 0xFF):
+        return False
+    comp_ok = data[i + 6] == ((~data[i]) & 0xFF)
+    kwp1281 = data[i + 5] == 1 and data[i] == 0x01 and data[i + 2:i + 4] == bytes.fromhex("018a")
+    return comp_ok or kwp1281
+
+
+def chosen_rows(data: bytes) -> list[tuple[int, int, str]]:
+    """Accepted 5-baud group. A 30-byte row needs the segment word. A 20-byte
+    row is accepted when the next header starts 0x14 bytes later."""
+    heads = [i for i in range(0, len(data) - 6) if _slow_header(data, i)]
+    headset = set(heads)
     out = []
-    for i in range(0, len(data) - 0x1D):
-        if data[i + 1] != 0x55 or data[i] not in (0x01, 0x11, 0x33, 0xFE):
-            continue
-        if data[i + 4] != ((~data[i + 3]) & 0xFF):
-            continue
-        comp_ok = data[i + 6] == ((~data[i]) & 0xFF)
-        kwp1281 = data[i + 5] == 1 and data[i] == 0x01 and data[i + 2:i + 4] == bytes.fromhex("018a")
-        if not (comp_ok or kwp1281):
-            continue
-        seg = int.from_bytes(data[i + 0x1C:i + 0x1E], "little")
-        if not (0x80 <= seg <= 0x8F):
-            continue
-        out.append((i, data[i], data[i + 2:i + 4].hex()))
+    for i in heads:
+        long_ok = i + 0x1E <= len(data) and 0x80 <= int.from_bytes(data[i + 0x1C:i + 0x1E], "little") <= 0x8F
+        if long_ok or (i + 0x14) in headset:
+            out.append((i, data[i], data[i + 2:i + 4].hex()))
     if not out:
-        return "none"
-    out.sort()
+        return []
     groups = []
     cur = [out[0]]
     for rec in out[1:]:
@@ -115,14 +121,22 @@ def connect(data: bytes) -> str:
         if {rec[1] for rec in group} & {0x01, 0x11}:
             if best is None or len(group) > len(best):
                 best = group
-    if not best:
+    return best or []
+
+
+def connect_kind(rows: list[tuple[int, int, str]]) -> str:
+    if not rows:
         return "none"
-    keys = {rec[1]: rec[2] for rec in best}
+    keys = {rec[1]: rec[2] for rec in rows}
     if keys.get(0x11) == "ef8f" and keys.get(0x01) == "018a":
         return "handoff"
     if keys.get(0x01) == "ef8f" and 0x11 not in keys:
         return "direct"
     return "other"
+
+
+def connect(data: bytes) -> str:
+    return connect_kind(chosen_rows(data))
 
 
 def has_cmp(data: bytes, imm: int, start: int = 0, end: int | None = None, term: int | None = None) -> bool:
@@ -157,7 +171,7 @@ def kernel(data: bytes) -> tuple[str, str, str]:
     return "not-found", "unknown", "unknown"
 
 
-def init_columns(kind: str) -> tuple[str, ...]:
+def init_columns(kind: str, addrs: set[int] | None = None) -> tuple[str, ...]:
     if kind == "handoff":
         return (
             "second-wake",
@@ -178,6 +192,8 @@ def init_columns(kind: str) -> tuple[str, ...]:
             "none",
             "target-list",
         )
+    if kind == "other" and addrs and 0x11 in addrs and 0x01 not in addrs:
+        return ("unknown", "first-wake") + ("unknown",) * 5
     return ("unknown",) * 7
 
 
@@ -372,9 +388,10 @@ def catalog_rows(corpus: Path) -> list[tuple[str, ...]]:
             overlay["p0602"] = flag
             rows.append(apply_known_hang(image, as_row(image, family, overlay)))
             continue
-        kind = connect(data)
+        table = chosen_rows(data)
+        kind = connect_kind(table)
         upload, c5, lists86 = kernel(data)
-        slow = init_columns(kind)
+        slow = init_columns(kind, {rec[1] for rec in table})
         immo = immo_columns(data)
         rows.append(apply_known_hang(image, (
             image,

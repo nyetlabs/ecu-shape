@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from ecushape.corpus import default_corpus
-from ecushape.kwp import FIRST_WAKE_IMAGE, HEADER, catalog_rows, connect, immo_columns, p0602
+from ecushape.corpus import bins, default_corpus
+from ecushape.kwp import FIRST_WAKE_IMAGE, HEADER, catalog_rows, chosen_rows, connect, immo_columns, init_columns, p0602
 
 
 def example_corpus() -> Path | None:
@@ -76,15 +76,16 @@ def corpus_images(corpus: Path) -> list[str]:
     return names
 
 
-def record(addr: int, keys: str, flag: int = 0) -> bytes:
-    rec = bytearray(0x1E)
+def record(addr: int, keys: str, flag: int = 0, size: int = 0x1E) -> bytes:
+    rec = bytearray(size)
     rec[0] = addr
     rec[1] = 0x55
     rec[2:4] = bytes.fromhex(keys)
     rec[4] = (~rec[3]) & 0xFF
     rec[5] = flag
     rec[6] = (~addr) & 0xFF
-    rec[0x1C] = 0x80
+    if size == 0x1E:
+        rec[0x1C] = 0x80
     return bytes(rec)
 
 
@@ -93,6 +94,29 @@ def test_connect_handoff_and_direct():
     assert connect(handoff) == "handoff"
     assert connect(record(0x01, "ef8f")) == "direct"
     assert connect(b"\x00" * 64) == "none"
+
+
+def test_connect_short_table():
+    table = record(0x11, "df8f", size=0x14) + record(0x33, "0808", size=0x14)
+    assert connect(table) == "other"
+    assert init_columns("other", {0x11, 0x33})[1] == "first-wake"
+    assert init_columns("other", {0x01, 0x11}) == ("unknown",) * 7
+
+
+def test_me72_short_table_in_corpus():
+    corpus = corpus_dir()
+    if corpus is None:
+        pytest.skip("ecu corpus is not checked out")
+    found = 0
+    for image, _family, path in bins(corpus):
+        if not image.startswith("0261204790-"):
+            continue
+        found += 1
+        data = path.read_bytes()
+        rows = chosen_rows(data)
+        assert connect(data) == "other", image
+        assert init_columns("other", {rec[1] for rec in rows})[1] == "first-wake", image
+    assert found == 7
 
 
 def test_immo_columns_unknown_without_dispatcher():

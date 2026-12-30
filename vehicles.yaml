@@ -25,11 +25,11 @@
 
 8D0907551C-0002: {engine: 2.7T, code: AGB, vehicle: S4, year: 1998, gearbox: manual, market: EU}
 8D0907551D-0001: {engine: 2.7T, code: AGB, vehicle: S4, year: 2000, gearbox: manual, market: EU}
-# Part list, Generations (AGB is C/D, AZB is G/N/P), and NefMoto topic 13915
-# name this EU S4 and no engine code. AJK is the A6 part 4B0907551E.
-# The image ident is "2.7l V6/5VT" and names no code.
-# oemwolf names 1998-1999.
-8D0907551E-0002: {engine: 2.7T, vehicle: S4, year: 1998-1999, market: EU}
+# The part list and NefMoto topic 13915 name this EU S4 and no code.
+# oemwolf's 1998 catalog names AGB, March to October 1998, up to VIN
+# 8D-W-241 000. Car Electronics UK also names AGB. AJK is the A6 part
+# 4B0907551E. oemwolf names 1998-1999.
+8D0907551E-0002: {engine: 2.7T, code: AGB, vehicle: S4, year: 1998-1999, market: EU}
 8D0907551G-0002: {engine: 2.7T, code: AZB, vehicle: S4, year: 2001, gearbox: manual, market: EU}
 8D0907551N-0001: {engine: 2.7T, code: AZB, vehicle: S4, year: 2001, gearbox: manual, market: EU}
 # 8D0907551P is AZB, manual, EU. No software version in the part list or corpus.
@@ -203,6 +203,8 @@
 07K906032AA-8837: {engine: "2.5", code: BPR, vehicle: Beetle, year: 2007, gearbox: automatic, market: NA}
 07K906032AA-9792: {engine: "2.5", code: BPR, vehicle: Beetle, year: 2007, gearbox: automatic, market: NA}
 07K906032BQ-1864: {engine: "2.5", code: BPR, vehicle: Beetle, year: 2008, gearbox: automatic, market: NA}
+# LLLParts names BPR, 6-speed automatic, USA and CDN, from VIN 1C-A-500 001.
+07K906032CM-4585: {engine: "2.5", code: BPR, vehicle: Beetle, year: 2010, gearbox: automatic, market: NA}
 8D0907558E-D03: {engine: 1.8T, code: AEB, vehicle: A4, year: 1997-1999}
 8D0907558M-D01: {engine: 1.8T, code: AEB, vehicle: "A4, Passat", year: 1997-1999}
 # Bosch 0261207934, soft 1037366494.
@@ -306,3 +308,87 @@
 8N0906018BR-0001: {engine: 1.8T, code: AUQ, vehicle: TT, year: 2002-2003}
 # EcuStock and AutoDTC name BFV 240 hp. The corpus ident date is 270105.
 8N0906018CA-0010: {engine: 1.8T, code: BFV, vehicle: TT, year: 2003}
+
+# More VAG images in the corpus.
+# oemwolf names US A4 ATQ from VIN 8D-1-060 001.
+3B0907551BQ-0001: {engine: "2.8", code: ATQ, vehicle: A4, year: 2001, market: NA}
+# oemwolf names Passat AQD and APR from VIN 3B-Y-000 001. ecufacile names AQD.
+3B0907551Q-0005: {engine: "2.8", code: AQD, vehicle: Passat, year: 2000}
+# oemwolf names Passat AZX 2001-2002, up to VIN 3B-2-300 000.
+066906032E-0005: {engine: "2.3", code: AZX, vehicle: Passat, year: 2001-2002}
+# oemwolf names ASN on the A6 from June 2001 to May 2003, and on the A4.
+8E0909559H-0003: {engine: "3.0", code: ASN, vehicle: "A4, A6", year: 2001-2003}
+# NefMoto topic 11832 cites ETKA: 2004+ D3 A8 ASN, Mexico or rest of world.
+4E0910559E-0040: {engine: "3.0", code: ASN, vehicle: A8, year: 2004+}
+# DAS Parts names 2004-2005 S4 BHF. Wolf Auto Parts names manual.
+8E0910560G-0010: {engine: "4.2", code: BHF, vehicle: S4, year: 2004-2005, gearbox: manual, market: NA}
+
+# The update guide names BDF. oemwolf names the 2003 VIN range. VW parts
+# names manual.
+022906032CS-0006: {engine: "2.8", code: BDF, vehicle: "Golf, Jetta", year: 2003, gearbox: manual, market: NA}
+# TT Spares and VAG Parts NZ name a 2004 TT BHE donor. VAG Parts NZ and
+# Global Parts name DSG.
+022906032DP-0006: {engine: "3.2", code: BHE, vehicle: TT, year: 2004, gearbox: automatic}
+# One Love Auto Group names 2004 R32 BJS 6-speed manual donors.
+022906032EG-5626: {engine: "3.2", code: BJS, vehicle: R32, year: 2004, gearbox: manual, market: NA}
+
+# oemwolf names Beetle AWU automatic, 1999-2001.
+06A906032GQ-3749: {engine: 1.8T, code: AWU, vehicle: Beetle, year: 1999-2001, gearbox: automatic}
+# LLLParts names AWV, automatic, for the 2003 VIN range.
+06A906032KR-4743: {engine: 1.8T, code: AWV, vehicle: Beetle, year: 2003, gearbox: automatic, market: NA}
+# auto-remap and ecu.de name Sharan AWC. TunerPad names 2003 for 4863.
+# The ident says M6. QK replaces GT.
+06A906032GT-4863: {engine: 1.8T, code: AWC, vehicle: Sharan, year: 2003, gearbox: manual}
+# LLLParts names AWC for QJ (automatic) and QK (manual) from VIN
+# 7M-2-500 001. oemwolf's last year is 2010.
+06A906032QJ-5973: {engine: 1.8T, code: AWC, vehicle: Sharan, year: 2002-2010, gearbox: automatic}
+06A906032QK-5974: {engine: 1.8T, code: AWC, vehicle: Sharan, year: 2002-2010, gearbox: manual}
+# Cars245 names AUM and ARX. AUM is the Golf code. Cars245 names Golf
+# 2003-2006.
+06A906032SG-0010: {engine: 1.8T, code: AUM, vehicle: Golf, year: 2003-2006, market: EU}
+
+# Seat. oemwolf names these codes and catalog years.
+# oemwolf names QN BJX. 0020 is the same code.
+06A906032QN-0010: {engine: 1.8T, code: BJX, vehicle: Ibiza, year: 2003-2008}
+# ProECUFiles names Ibiza Cupra BBU.
+06A906032RP-0010: {engine: 1.8T, code: BBU, vehicle: Ibiza, year: 2003-2008}
+1ML906032-0001: {engine: 1.8T, code: AMK, vehicle: Leon, year: 2002-2005}
+1ML906032A-0001: {engine: 1.8T, code: BAM, vehicle: Leon, year: 2002-2005}
+# NefMoto 1619 names Ibiza AYP for AA. oemwolf also lists Cordoba.
+# AA is from VIN 6K-1-134 296. AQ's ident says EU2.
+6K0906032AA-0002: {engine: 1.8T, code: AYP, vehicle: Ibiza, year: 2001}
+6K0906032AQ-0001: {engine: 1.8T, code: AYP, vehicle: Ibiza, year: 2000-2001}
+
+# Porsche. One hardware number carries calibrations for several models.
+# MasterTuning names the model and engine for each calibration. The year
+# comes from the VIN stored in the image, and the code is the one the
+# Porsche parts catalog gives that model and year.
+# The 1999 e-gas Carrera 4 is M96.02. 2000-2001 is M96.04.
+0261204790-61103602: {engine: "3.4", code: M96.02, vehicle: "996", year: 1999}
+0261204790-67303612: {engine: "3.4", code: M96.02, vehicle: "996", year: 1999}
+0261204790-67303621: {engine: "3.4", code: M96.02, vehicle: "996", year: 1999}
+0261204790-67303625: {engine: "3.4", code: M96.04, vehicle: "996", year: 2001}
+# NefMoto topic 12651 names 996 3.4. The image has no VIN. Its software is
+# dated January 2000, when M96.04 was the only 3.4 code.
+0261204790-74003603: {engine: "3.4", code: M96.04, vehicle: "996"}
+0261204790-64503414: {engine: "2.7", code: M96.22, vehicle: Boxster, year: 2000, market: NA}
+0261204790-91003718: {engine: "3.2", code: M96.21, vehicle: "Boxster S", year: 2001}
+# The WinOLS project header names 996 Turbo.
+0261206241-6500MK3M: {engine: 3.6T, code: M96.70, vehicle: "996 Turbo"}
+# DAMOS lists file this calibration (6700M29) as 996 GT2 EU. The catalog
+# names M96.70S for the 2001-2004 GT2. ECUDB writes M96.70.
+0261206241-56016700: {engine: 3.6T, code: M96.70S, vehicle: "996 GT2", market: EU}
+# Hermann Ruettger names M96/79 for the 2004 GT3.
+0261206579-46307635: {engine: "3.6", code: M96.79, vehicle: "996 GT3", year: 2004, market: NA}
+# B-Parts and Prime Spares name M96.25 on 2006 Boxster 2.7 donors.
+0261208300-A8225B04: {engine: "2.7", code: M96.25, vehicle: Boxster, year: 2006, market: NA}
+# Development software, hardware 997.618.603.00. No source names its model.
+# DAMOS lists that file it under Audi A8 V8 are wrong: it is six cylinders.
+# This row is an inference: KUMSRL scaled from the 3.6 Turbo gives about
+# 3.8, and NMAX is 7300 rpm, the Carrera S limit. M97.01 is the 2005-2008
+# Carrera S engine.
+0261208300-A821XA85: {engine: "3.8", code: M97.01, vehicle: "997 Carrera S"}
+
+# Citroen C2 VTS. B-Parts names NFS (TU5JP4S) on a 9658477580 donor.
+# MasterTuning names VTS for software 1037374859. OrigBin names 2005.
+0261208376-299BFK41: {engine: "1.6", code: NFS, vehicle: "Citroen C2", year: 2005}

@@ -49,6 +49,7 @@ HEADER = (
     "connect",
     "slow_01",
     "slow_11",
+    "keys_11",
     "engine_running_slow_01",
     "user_must_select_engine_stopped",
     "user_must_select_engine_running",
@@ -139,6 +140,11 @@ def connect(data: bytes) -> str:
     return connect_kind(chosen_rows(data))
 
 
+def keys_11(rows: list[tuple[int, int, str]]) -> str:
+    """Key bytes of the accepted 0x11 row, or unknown when that row is absent."""
+    return {rec[1]: rec[2] for rec in rows}.get(0x11, "unknown")
+
+
 def has_cmp(data: bytes, imm: int, start: int = 0, end: int | None = None, term: int | None = None) -> bool:
     end = len(data) - 3 if end is None else min(end, len(data) - 3)
     for i in range(start, end):
@@ -227,6 +233,7 @@ def internal_connect(path: Path) -> dict[str, str] | None:
         "connect": "internal",
         "slow_01": "ef8f-record",
         "slow_11": "no-entry",
+        "keys_11": "unknown",
         "engine_running_slow_01": "unknown",
         "user_must_select_engine_stopped": "not-forced",
         "user_must_select_engine_running": "unknown",
@@ -342,6 +349,7 @@ def first_wake_row() -> dict[str, str]:
         "connect": "first-wake",
         "slow_01": "pin43-off-is-held",
         "slow_11": "not-a-slow-address",
+        "keys_11": "unknown",
         "engine_running_slow_01": "not-applicable",
         "user_must_select_engine_stopped": "pin-43",
         "user_must_select_engine_running": "pin-43",
@@ -393,22 +401,24 @@ def catalog_rows(corpus: Path) -> list[tuple[str, ...]]:
         upload, c5, lists86 = kernel(data)
         slow = init_columns(kind, {rec[1] for rec in table})
         immo = immo_columns(data)
-        rows.append(apply_known_hang(image, (
-            image,
-            family,
-            kind,
-            *slow,
-            upload,
-            c5,
-            lists86,
-            "unknown",
-            "unknown",
-            "unknown",
-            *immo,
-            flag,
-            "unknown",
-            "image",
-        )))
+        fields = dict(zip(HEADER[3:11], (*slow[:2], keys_11(table), *slow[2:])))
+        fields.update({
+            "connect": kind,
+            "kernel_upload": upload,
+            "kernel_c5": c5,
+            "kernel_lists_86": lists86,
+            "session_35": "unknown",
+            "session_c5": "unknown",
+            "login_27": "unknown",
+            "immo_precondition": immo[0],
+            "session_85_immo": immo[1],
+            "session_86_immo": immo[2],
+            "eeprom_from_0x30": immo[3],
+            "p0602": flag,
+            "bench_hang": "unknown",
+            "provenance": "image",
+        })
+        rows.append(apply_known_hang(image, as_row(image, family, fields)))
     rows.sort()
     return rows
 

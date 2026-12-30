@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from ecushape.corpus import bins, default_corpus
-from ecushape.kwp import FIRST_WAKE_IMAGE, HEADER, catalog_rows, chosen_rows, connect, immo_columns, init_columns, p0602
+from ecushape.kwp import FIRST_WAKE_IMAGE, HEADER, catalog_rows, chosen_rows, connect, immo_columns, init_columns, keys_11, p0602
 
 
 def example_corpus() -> Path | None:
@@ -99,6 +99,7 @@ def test_connect_handoff_and_direct():
 def test_connect_short_table():
     table = record(0x11, "df8f", size=0x14) + record(0x33, "0808", size=0x14)
     assert connect(table) == "other"
+    assert keys_11(chosen_rows(table)) == "df8f"
     assert init_columns("other", {0x11, 0x33})[1] == "first-wake"
     assert init_columns("other", {0x01, 0x11}) == ("unknown",) * 7
 
@@ -115,8 +116,17 @@ def test_me72_short_table_in_corpus():
         data = path.read_bytes()
         rows = chosen_rows(data)
         assert connect(data) == "other", image
+        assert keys_11(rows) == "df8f", image
         assert init_columns("other", {rec[1] for rec in rows})[1] == "first-wake", image
     assert found == 7
+    catalog = {row[0]: row for row in catalog_rows(corpus)}
+    keys_at = HEADER.index("keys_11")
+    connect_at = HEADER.index("connect")
+    for image, row in catalog.items():
+        if image.startswith("0261204790-"):
+            assert row[connect_at] == "other" and row[keys_at] == "df8f", image
+        elif image.startswith(("0261206241-", "0261206579-", "0261208300-")):
+            assert row[connect_at] == "other" and row[keys_at] == "ef8f", image
 
 
 def test_immo_columns_unknown_without_dispatcher():
@@ -178,5 +188,5 @@ def test_example_corpus():
     rows = catalog_rows(example)
     assert [row[0] for row in rows] == sorted(EXAMPLE_SHAPES)
     for row in rows:
-        got = (row[1], row[2], row[17], row[18], row[HEADER.index("bench_hang")], row[HEADER.index("provenance")])
+        got = (row[1], row[2], row[HEADER.index("session_85_immo")], row[HEADER.index("session_86_immo")], row[HEADER.index("bench_hang")], row[HEADER.index("provenance")])
         assert got == EXAMPLE_SHAPES[row[0]]

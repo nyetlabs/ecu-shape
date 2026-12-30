@@ -15,6 +15,7 @@ $labels = [
     'connect' => 'Connect',
     'slow_01' => 'Slow 0x01',
     'slow_11' => 'Slow 0x11',
+    'keys_11' => 'Slow 0x11 keys',
     'engine_running_slow_01' => 'Engine running, slow 0x01',
     'user_must_select_engine_stopped' => 'User must select, engine stopped',
     'user_must_select_engine_running' => 'User must select, engine running',
@@ -39,6 +40,7 @@ $folds = [
     'Slow' => [
         'slow_01',
         'slow_11',
+        'keys_11',
         'engine_running_slow_01',
         'user_must_select_engine_stopped',
         'user_must_select_engine_running',
@@ -50,6 +52,7 @@ $folds = [
 $brief = [
     'slow_01' => '0x01',
     'slow_11' => '0x11',
+    'keys_11' => 'keys',
     'engine_running_slow_01' => 'running',
     'user_must_select_engine_stopped' => 'stopped',
     'user_must_select_engine_running' => 'select',
@@ -85,11 +88,22 @@ function ext_link(string $href, string $label): string
     return '<a href="' . h($href) . '">' . h($label) . '</a>';
 }
 
+function key_text(string $hex): string
+{
+    if (strlen($hex) === 4 && ctype_xdigit($hex)) {
+        return strtoupper(substr($hex, 0, 2) . ' ' . substr($hex, 2, 2));
+    }
+    return $hex;
+}
+
 function catalog_bit(array $sig, string $col, string $name, bool $optional = false): string
 {
     $value = $sig[$col] ?? '';
     if ($value === '' || $value === 'unknown') {
         return $optional ? '' : 'The catalog does not record ' . h($name) . '.';
+    }
+    if ($col === 'keys_11') {
+        $value = key_text($value);
     }
     return ($optional ? ' ' : '') . h($name) . ' ' . h($value) . '.';
 }
@@ -103,12 +117,22 @@ function shape_flow(array $sig, array $brief, array $labels): string
     if ($lists !== '') {
         $lists .= ' That is the programming kernel\'s compare, not the stock session arm me7-logger scans.';
     }
+    $slow01 = $sig['slow_01'] ?? '';
+    $keys11 = $sig['keys_11'] ?? '';
+    $flasher = ($slow01 === '' || $slow01 === 'unknown')
+        ? ' This table has no recorded slow 0x01 row. The flasher default is still slow 0x01 ('
+            . ext_link($kwp, 'KWP2000 notes') . ').'
+        : ' Both tools start here. The flasher defaults to slow 0x01, and uses 0x11 when that row is direct KWP ('
+            . ext_link($kwp, 'KWP2000 notes') . ').';
+    $loggerUse = $keys11 === 'df8f'
+        ? ' me7-logger uses SLOW-0x11 ('
+        : ' me7-logger prefers the address where KWP lives (';
     $steps = [
         catalog_bit($sig, 'connect', 'Connect') . ' '
             . catalog_bit($sig, 'slow_01', 'Slow 0x01') . ' '
             . catalog_bit($sig, 'slow_11', 'Slow 0x11')
-            . ' Both tools start here. The flasher defaults to slow 0x01, and uses 0x11 when that row is direct KWP ('
-            . ext_link($kwp, 'KWP2000 notes') . '). me7-logger prefers the address where KWP lives ('
+            . catalog_bit($sig, 'keys_11', 'Slow 0x11 keys', true)
+            . $flasher . $loggerUse
             . ext_link($logger, 'kwp-connect') . ').',
         catalog_bit($sig, 'session_86_immo', $brief['session_86_immo'])
             . ' me7-logger opens it for the RAM handler when its own scan finds the arm; otherwise it stays on stock 0x23 at 10400. The flasher opens it from the default session before a read\'s upload probe ('
@@ -673,7 +697,7 @@ foreach ($shown as $col):
         $opened[$name] = true;
         $rows = array_values(array_filter($folds[$name], fn($item) => in_array($item, $shown, true)));
         ?>
-<span class="name"><?= h($name) ?></span><span class="pairs"><?php foreach ($rows as $item): ?><span class="pair" title="<?= h($labels[$item]) ?>"><span class="k"><?= h($brief[$item]) ?></span><?= h($sig[$item]) ?></span><?php endforeach; ?></span>
+<span class="name"><?= h($name) ?></span><span class="pairs"><?php foreach ($rows as $item): ?><span class="pair" title="<?= h($labels[$item]) ?>"><span class="k"><?= h($brief[$item]) ?></span><?= h($item === 'keys_11' ? key_text($sig[$item]) : $sig[$item]) ?></span><?php endforeach; ?></span>
         <?php
         continue;
     }
